@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>비트코인 실시간 시세 & Web3 제작자 수수료 정산 프로토타입</title>
+  <title>비트코인 실시간 시세 & 분할 매수·자동 감시 주문 프로토타입</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lightweight Charts -->
@@ -27,12 +27,12 @@
   </style>
 </head>
 <body class="min-h-screen py-6 px-4">
-  <div class="max-w-5xl mx-auto space-y-5">
+  <div class="max-w-6xl mx-auto space-y-5">
 
     <!-- Top Header -->
     <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-2">
       <div class="flex items-center gap-2.5">
-        <span class="text-2xl font-bold text-white">₿ 비트코인 시세 & 제작자 수수료 정산 프로토타입</span>
+        <span class="text-2xl font-bold text-white">₿ 비트코인 실시간 시세 & 자동 매매 프로토타입</span>
       </div>
       <div class="flex items-center gap-4">
         <span id="ws-status" class="flex items-center gap-1.5 text-xs text-emerald-400">
@@ -101,14 +101,15 @@
       </div>
 
       <!-- Chart Container -->
-      <div id="tv-chart" class="w-full h-[380px]"></div>
+      <div id="tv-chart" class="w-full h-[360px]"></div>
     </section>
 
-    <!-- 3. Bottom Grid: 코인 목록 + 블록체인 환전 및 제작자 수수료 검증 모듈 -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+    <!-- 3. Bottom Grid: 코인 목록 + 전액 분할 매수 & 자동 감시 주문 모듈 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
       
-      <!-- 주요 코인 리스트 -->
-      <section class="lg:col-span-2 card-bg rounded-2xl p-5">
+      <!-- 주요 코인 리스트 (5칸) -->
+      <section class="lg:col-span-5 card-bg rounded-2xl p-5">
+        <h3 class="text-sm font-bold text-white mb-3">📊 주요 코인 실시간 시세</h3>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs">
             <thead class="text-slate-400 border-b border-slate-800">
@@ -116,7 +117,7 @@
                 <th class="pb-3 font-medium">코인</th>
                 <th class="pb-3 font-medium text-right">현재가</th>
                 <th class="pb-3 font-medium text-right">전일대비</th>
-                <th class="pb-3 font-medium text-right">거래대금(24h)</th>
+                <th class="pb-3 font-medium text-right">거래대금</th>
               </tr>
             </thead>
             <tbody id="coin-list-body" class="divide-y divide-slate-800/60 text-sm">
@@ -125,86 +126,143 @@
         </div>
       </section>
 
-      <!-- Web3 환전 & 제작자 수수료 정산 검증 패널 -->
-      <section class="card-bg rounded-2xl p-5 flex flex-col justify-between">
+      <!-- 전액 분할 매수(DCA) + 자동 감시 주문 시뮬레이터 (7칸) -->
+      <section class="lg:col-span-7 card-bg rounded-2xl p-5 flex flex-col justify-between space-y-4">
         <div>
-          <div class="flex justify-between items-center mb-3">
-            <h3 class="text-sm font-bold text-white">⚡ 즉시 환전 (제작자 수수료 2%)</h3>
-            <span id="wallet-badge" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">지갑 미연결</span>
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+            <h3 class="text-sm font-bold text-white">🎯 전액 분할 매수 & 자동 감시 주문 (수수료 0%)</h3>
+            <span id="watch-status-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 font-semibold">
+              감시 대기 중
+            </span>
           </div>
 
-          <div class="space-y-3 text-xs">
-            <div>
-              <label class="block text-slate-400 mb-1">환전할 금액 (KRW)</label>
-              <input type="number" id="swap-krw-input" value="1000000" step="10000" min="0"
-                class="w-full bg-[#0b0e11] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <!-- 좌측: 분할 매수 설정 및 실행 -->
+            <div class="bg-[#0b0e11] border border-slate-800 rounded-xl p-3.5 space-y-3">
+              <div class="font-bold text-slate-200 border-b border-slate-800 pb-2">1단계. 전액 분할 매수 설정</div>
+              
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-slate-400 mb-1">총 투자 예산 (KRW)</label>
+                  <input type="number" id="total-budget-input" value="10000000" step="100000" min="0"
+                    class="w-full bg-[#131722] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                  <label class="block text-slate-400 mb-1">분할 횟수 (회)</label>
+                  <input type="number" id="split-count-input" value="5" min="1" max="50"
+                    class="w-full bg-[#131722] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-blue-500">
+                </div>
+              </div>
+
+              <div class="space-y-1.5 pt-1 text-[11px]">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">1회 분할 매수금:</span>
+                  <span id="per-split-amount" class="font-bold text-amber-400">₩2,000,000</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">남은 투자 가능 잔액:</span>
+                  <span id="remaining-budget" class="font-semibold text-slate-200">₩10,000,000 (5회 남음)</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">평균 매수 단가:</span>
+                  <span id="avg-buy-price" class="font-bold text-white">₩0</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">총 보유 BTC / 평가손익:</span>
+                  <span id="holding-summary" class="font-bold text-emerald-400">0.0000 BTC (0.00%)</span>
+                </div>
+              </div>
+
+              <div class="flex gap-2 pt-1">
+                <button onclick="executeSplitBuy()" class="flex-1 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold transition-colors">
+                  1회 분할 매수 실행
+                </button>
+                <button onclick="resetPortfolio()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold transition-colors">
+                  초기화
+                </button>
+              </div>
             </div>
 
-            <div class="bg-[#0b0e11] border border-slate-800 rounded-xl p-3 space-y-2">
-              <div class="flex justify-between">
-                <span class="text-slate-400">총 환전 요청액:</span>
-                <span id="swap-total-krw" class="font-semibold text-slate-200">₩1,000,000</span>
+            <!-- 우측: 자동 감시 주문 설정 -->
+            <div class="bg-[#0b0e11] border border-slate-800 rounded-xl p-3.5 space-y-3">
+              <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                <span class="font-bold text-slate-200">2단계. 자동 감시 주문 (OCO)</span>
+                <label class="inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="auto-watch-toggle" onchange="toggleAutoWatch()" class="sr-only peer">
+                  <div class="w-8 h-4 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all relative peer-checked:bg-emerald-500"></div>
+                  <span class="ml-1.5 text-[11px] font-semibold text-slate-300">감시 ON/OFF</span>
+                </label>
               </div>
-              <div class="flex justify-between text-amber-400">
-                <span>제작자 수수료 (2.0%):</span>
-                <span id="swap-fee-krw" class="font-bold">₩20,000</span>
-              </div>
-              <div class="border-t border-slate-800 pt-2 flex justify-between">
-                <span class="text-slate-400">실제 BTC 환전액:</span>
-                <span id="swap-net-krw" class="text-slate-200">₩980,000</span>
-              </div>
-              <div class="flex justify-between items-center pt-1">
-                <span class="text-slate-400">수령 예상 BTC:</span>
-                <span id="swap-receive-btc" class="text-sm font-extrabold text-emerald-400">0.00000000 BTC</span>
-              </div>
-            </div>
 
-            <!-- 제작자(운영자) 수수료 누적 검증 박스 -->
-            <div class="p-3 rounded-xl bg-blue-950/40 border border-blue-900/60 space-y-1.5">
-              <div class="flex justify-between items-center text-blue-300 font-semibold">
-                <span>👑 제작자 금고 누적 수익:</span>
-                <span id="accumulated-fee" class="text-blue-400 text-sm">₩0</span>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-red-400 mb-1">목표 익절률 (+%)</label>
+                  <input type="number" id="take-profit-pct" value="3.0" step="0.5" min="0.1"
+                    class="w-full bg-[#131722] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-red-500">
+                </div>
+                <div>
+                  <label class="block text-blue-400 mb-1">자동 손절률 (-%)</label>
+                  <input type="number" id="stop-loss-pct" value="2.0" step="0.5" min="0.1"
+                    class="w-full bg-[#131722] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-blue-500">
+                </div>
               </div>
-              <div class="text-[11px] text-slate-400 flex justify-between">
-                <span>입금 주소:</span>
-                <span class="font-mono text-slate-300">0x0000...dEaD</span>
-              </div>
-              <div class="text-[11px] text-slate-400 flex justify-between">
-                <span>총 거래 건수:</span>
-                <span id="total-tx-count" class="font-bold text-slate-200">0 건</span>
-              </div>
-            </div>
 
-            <!-- 실시간 정산 검증 로그 영역 -->
-            <div>
-              <div class="text-[11px] text-slate-400 mb-1">실시간 제작자 수수료 입금 로그:</div>
-              <div id="tx-log-box" class="w-full h-20 bg-[#0b0e11] border border-slate-800 rounded-lg p-2 overflow-y-auto font-mono text-[10px] text-slate-400 space-y-1">
-                <div class="text-slate-500">[시스템] 프로토타입 정산 대기 중...</div>
+              <div class="space-y-1.5 pt-1 text-[11px]">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">감시 익절 목표가:</span>
+                  <span id="target-tp-price" class="font-bold text-red-400">₩0</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">감시 손절 방어가:</span>
+                  <span id="target-sl-price" class="font-bold text-blue-400">₩0</span>
+                </div>
+              </div>
+
+              <!-- 시연용 시세 변동 테스트 버튼 -->
+              <div class="pt-1 border-t border-slate-800/80">
+                <div class="text-[10px] text-slate-500 mb-1.5">시연용 즉시 시세 트리거 테스트:</div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button onclick="simulatePriceShock(1.04)" class="py-1.5 rounded bg-red-950/60 hover:bg-red-900/60 border border-red-800/50 text-red-300 text-[11px] font-semibold">
+                    ▲ +4% 급등 시뮬레이션
+                  </button>
+                  <button onclick="simulatePriceShock(0.97)" class="py-1.5 rounded bg-blue-950/60 hover:bg-blue-900/60 border border-blue-800/50 text-blue-300 text-[11px] font-semibold">
+                    ▼ -3% 급락 시뮬레이션
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        <button onclick="executeSwapSimulation()" class="mt-4 w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors">
-          환전 실행 및 제작자 수수료 입금 테스트
-        </button>
+        <!-- 실시간 분할 매수 및 자동 감시 체결 로그 -->
+        <div>
+          <div class="text-[11px] text-slate-400 mb-1">실시간 분할 매수 & 자동 감시 체결 로그:</div>
+          <div id="order-log-box" class="w-full h-24 bg-[#0b0e11] border border-slate-800 rounded-lg p-2.5 overflow-y-auto font-mono text-[11px] text-slate-400 space-y-1">
+            <div class="text-slate-500">[시스템] 전액 분할 매수 및 자동 감시 주문 시뮬레이터가 준비되었습니다.</div>
+          </div>
+        </div>
       </section>
     </div>
 
     <!-- Footer -->
     <footer class="text-center text-xs text-slate-500 pt-4 pb-6">
-      데이터 출처: Upbit Open API · 본 프로토타입은 발표 및 시연을 위한 제작자 수익 검증용 시뮬레이터입니다.
+      데이터 출처: Upbit Open API · 본 웹페이지는 실제 자금이 사용되지 않는 학습 및 시연용 프로토타입입니다.
     </footer>
 
   </div>
 
   <script>
     let currentBtcPrice = 0;
-    let accumulatedFeeKrw = 0;
-    let totalTxCount = 0;
     let userWalletAddress = null;
 
-    const ADMIN_TREASURY_WALLET = "0x000000000000000000000000000000000000dEaD";
+    // 포트폴리오 상태 (시뮬레이션용)
+    let totalBudget = 10000000;
+    let remainingBudget = 10000000;
+    let splitCount = 5;
+    let executedSplits = 0;
+    let holdingBtc = 0;
+    let totalInvestedKrw = 0;
+    let isAutoWatchActive = false;
 
     const WATCH_COINS = [
       { market: 'KRW-BTC', name: '비트코인', symbol: 'BTC' },
@@ -219,6 +277,9 @@
     const candleCache = new Map();
     let fetchAbortController = null;
 
+    // ==========================================
+    // 1. 캔들 차트 초기화
+    // ==========================================
     const chartContainer = document.getElementById('tv-chart');
     const chart = LightweightCharts.createChart(chartContainer, {
       layout: {
@@ -237,7 +298,7 @@
       },
       timeScale: {
         borderColor: '#232936',
-        timeVisible: false,
+        timeVisible: true,
         secondsVisible: false,
       },
     });
@@ -262,7 +323,6 @@
       if (!data || data.length === 0) return [];
       const result = [];
       let runningSum = 0;
-
       for (let i = 0; i < data.length; i++) {
         runningSum += data[i].close;
         if (i >= period) {
@@ -300,11 +360,11 @@
 
       if (candleCache.has(cacheKey)) {
         applyChartData(candleCache.get(cacheKey));
+        return;
       }
 
       if (fetchAbortController) fetchAbortController.abort();
       fetchAbortController = new AbortController();
-
       loadingEl.classList.remove('hidden');
 
       try {
@@ -316,29 +376,29 @@
         const data = await res.json();
 
         const sorted = data.reverse();
-        const uniqueMap = new Map();
-
-        sorted.forEach(c => {
+        const parsedCandles = sorted.map(c => {
           let unixTime;
           if (type === 'days' || type === 'weeks' || type === 'months') {
             const dateOnly = c.candle_date_time_kst.split('T')[0];
             unixTime = Math.floor(new Date(dateOnly + 'T00:00:00+09:00').getTime() / 1000);
           } else {
-            unixTime = Math.floor(new Date(c.candle_date_time_kst + '+09:00').getTime() / 1000) + 32400;
+            unixTime = Math.floor(new Date(c.candle_date_time_kst + '+09:00').getTime() / 1000);
           }
-
-          uniqueMap.set(unixTime, {
+          return {
             time: unixTime,
             open: c.opening_price,
             high: c.high_price,
             low: c.low_price,
             close: c.trade_price
-          });
+          };
         });
 
-        const parsedCandles = Array.from(uniqueMap.values());
-        candleCache.set(cacheKey, parsedCandles);
-        applyChartData(parsedCandles);
+        const uniqueMap = new Map();
+        parsedCandles.forEach(item => uniqueMap.set(item.time, item));
+        const finalCandles = Array.from(uniqueMap.values()).sort((a, b) => a.time - b.time);
+
+        candleCache.set(cacheKey, finalCandles);
+        applyChartData(finalCandles);
       } catch (err) {
         if (err.name !== 'AbortError') console.error('캔들 로드 실패:', err);
       } finally {
@@ -389,6 +449,9 @@
       });
     });
 
+    // ==========================================
+    // 2. 실시간 티커 및 코인 테이블
+    // ==========================================
     function renderCoinTable(tickersMap) {
       const tbody = document.getElementById('coin-list-body');
       tbody.innerHTML = '';
@@ -407,13 +470,13 @@
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-800/40 transition-colors';
         tr.innerHTML = `
-          <td class="py-3.5">
+          <td class="py-3">
             <span class="font-bold text-slate-100">${coin.name}</span>
             <span class="text-xs text-slate-500 ml-1">${coin.symbol}</span>
           </td>
-          <td class="py-3.5 text-right font-semibold text-slate-100">${t.trade_price.toLocaleString()}</td>
-          <td class="py-3.5 text-right font-semibold ${colorClass}">${sign}${rateStr}</td>
-          <td class="py-3.5 text-right text-slate-300">${accMillion}</td>
+          <td class="py-3 text-right font-semibold text-slate-100">${t.trade_price.toLocaleString()}</td>
+          <td class="py-3 text-right font-semibold ${colorClass}">${sign}${rateStr}</td>
+          <td class="py-3 text-right text-slate-300">${accMillion}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -459,9 +522,201 @@
       document.getElementById('stat-acc-price').textContent = `${Math.round(t.acc_trade_price_24h / 100000000).toLocaleString()} 억`;
       document.getElementById('stat-volume').textContent = `${t.acc_trade_volume_24h.toFixed(2)} BTC`;
 
-      updateSwapCalculation();
+      updatePortfolioUI();
+      checkAutoWatchTrigger(currentBtcPrice);
     }
 
+    // ==========================================
+    // 3. 전액 분할 매수(DCA) + 자동 감시 주문 로직
+    // ==========================================
+    const budgetInput = document.getElementById('total-budget-input');
+    const splitInput = document.getElementById('split-count-input');
+    const tpInput = document.getElementById('take-profit-pct');
+    const slInput = document.getElementById('stop-loss-pct');
+
+    function addOrderLog(message, colorClass = 'text-slate-300') {
+      const logBox = document.getElementById('order-log-box');
+      const timeStr = new Date().toLocaleTimeString();
+      const item = document.createElement('div');
+      item.className = colorClass;
+      item.textContent = `[${timeStr}] ${message}`;
+      logBox.insertBefore(item, logBox.firstChild);
+    }
+
+    function recalculateSplitPlan() {
+      if (executedSplits === 0) {
+        totalBudget = parseFloat(budgetInput.value) || 0;
+        remainingBudget = totalBudget;
+        splitCount = Math.max(1, parseInt(splitInput.value) || 1);
+      }
+      updatePortfolioUI();
+    }
+
+    budgetInput.addEventListener('input', recalculateSplitPlan);
+    splitInput.addEventListener('input', recalculateSplitPlan);
+    tpInput.addEventListener('input', updatePortfolioUI);
+    slInput.addEventListener('input', updatePortfolioUI);
+
+    function updatePortfolioUI() {
+      const perSplit = Math.floor(totalBudget / splitCount);
+      const remainingSplits = Math.max(0, splitCount - executedSplits);
+      const avgPrice = holdingBtc > 0 ? Math.round(totalInvestedKrw / holdingBtc) : 0;
+
+      document.getElementById('per-split-amount').textContent = `₩${perSplit.toLocaleString()}`;
+      document.getElementById('remaining-budget').textContent = `₩${remainingBudget.toLocaleString()} (${remainingSplits}회 남음)`;
+      document.getElementById('avg-buy-price').textContent = `₩${avgPrice.toLocaleString()}`;
+
+      // 평가 수익률 계산
+      let pnlRate = 0;
+      if (avgPrice > 0 && currentBtcPrice > 0) {
+        pnlRate = ((currentBtcPrice - avgPrice) / avgPrice) * 100;
+      }
+      const pnlSign = pnlRate > 0 ? '+' : '';
+      const holdingEl = document.getElementById('holding-summary');
+      holdingEl.textContent = `${holdingBtc.toFixed(6)} BTC (${pnlSign}${pnlRate.toFixed(2)}%)`;
+      holdingEl.className = `font-bold ${pnlRate >= 0 ? 'text-red-400' : 'text-blue-400'}`;
+
+      // 자동 감시 익절가 / 손절가 계산
+      const tpPct = parseFloat(tpInput.value) || 0;
+      const slPct = parseFloat(slInput.value) || 0;
+
+      if (avgPrice > 0) {
+        const tpPrice = Math.round(avgPrice * (1 + tpPct / 100));
+        const slPrice = Math.round(avgPrice * (1 - slPct / 100));
+        document.getElementById('target-tp-price').textContent = `₩${tpPrice.toLocaleString()}`;
+        document.getElementById('target-sl-price').textContent = `₩${slPrice.toLocaleString()}`;
+      } else {
+        document.getElementById('target-tp-price').textContent = '매수 후 자동 산출';
+        document.getElementById('target-sl-price').textContent = '매수 후 자동 산출';
+      }
+    }
+
+    function executeSplitBuy() {
+      if (currentBtcPrice <= 0) {
+        alert('실시간 시세를 불러오는 중입니다. 잠시 후 시도해 주세요.');
+        return;
+      }
+
+      if (executedSplits >= splitCount || remainingBudget <= 0) {
+        alert('설정된 전액 분할 매수 횟수를 모두 완료했습니다. 초기화 후 다시 설정할 수 있습니다.');
+        return;
+      }
+
+      // 첫 매수 시 입력값 고정
+      if (executedSplits === 0) {
+        totalBudget = parseFloat(budgetInput.value) || 0;
+        splitCount = Math.max(1, parseInt(splitInput.value) || 1);
+        remainingBudget = totalBudget;
+      }
+
+      const isLastSplit = (executedSplits + 1) === splitCount;
+      const buyAmountKrw = isLastSplit ? remainingBudget : Math.floor(totalBudget / splitCount);
+      const boughtBtc = buyAmountKrw / currentBtcPrice;
+
+      executedSplits += 1;
+      remainingBudget = Math.max(0, remainingBudget - buyAmountKrw);
+      holdingBtc += boughtBtc;
+      totalInvestedKrw += buyAmountKrw;
+
+      addOrderLog(
+        `[분할매수 ${executedSplits}/${splitCount}회차] ₩${buyAmountKrw.toLocaleString()} 체결 → +${boughtBtc.toFixed(6)} BTC (체결가 ₩${currentBtcPrice.toLocaleString()})`,
+        'text-red-400'
+      );
+
+      updatePortfolioUI();
+    }
+
+    function toggleAutoWatch() {
+      const toggle = document.getElementById('auto-watch-toggle');
+      const badge = document.getElementById('watch-status-badge');
+      isAutoWatchActive = toggle.checked;
+
+      if (isAutoWatchActive) {
+        badge.textContent = '🟢 실시간 자동 감시 가동 중';
+        badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-semibold';
+        addOrderLog('[자동감시 시작] 목표 익절가 및 손절가 실시간 감시를 시작합니다.', 'text-emerald-400');
+        checkAutoWatchTrigger(currentBtcPrice);
+      } else {
+        badge.textContent = '감시 대기 중';
+        badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 font-semibold';
+        addOrderLog('[자동감시 중지] 자동 감시 주문이 해제되었습니다.', 'text-slate-400');
+      }
+    }
+
+    function checkAutoWatchTrigger(price) {
+      if (!isAutoWatchActive || holdingBtc <= 0 || totalInvestedKrw <= 0) return;
+
+      const avgPrice = totalInvestedKrw / holdingBtc;
+      const tpPct = parseFloat(tpInput.value) || 0;
+      const slPct = parseFloat(slInput.value) || 0;
+
+      const tpPrice = avgPrice * (1 + tpPct / 100);
+      const slPrice = avgPrice * (1 - slPct / 100);
+
+      if (price >= tpPrice) {
+        executeAutoSell('목표 익절 달성', price);
+      } else if (price <= slPrice) {
+        executeAutoSell('자동 손절 발동', price);
+      }
+    }
+
+    function executeAutoSell(reason, sellPrice) {
+      const soldBtc = holdingBtc;
+      const sellTotalKrw = Math.round(soldBtc * sellPrice);
+      const profitKrw = sellTotalKrw - totalInvestedKrw;
+      const profitSign = profitKrw >= 0 ? '+' : '';
+
+      addOrderLog(
+        `⚡ [${reason}] 현재가 ₩${sellPrice.toLocaleString()} 도달! 보유 ${soldBtc.toFixed(6)} BTC 전량 자동 매도 (실현손익: ${profitSign}₩${profitKrw.toLocaleString()})`,
+        profitKrw >= 0 ? 'text-amber-400 font-bold' : 'text-blue-400 font-bold'
+      );
+
+      // 매도 완료 후 보유 잔고 초기화 및 감시 해제
+      holdingBtc = 0;
+      totalInvestedKrw = 0;
+      isAutoWatchActive = false;
+      document.getElementById('auto-watch-toggle').checked = false;
+      document.getElementById('watch-status-badge').textContent = '자동 매도 체결 완료';
+      document.getElementById('watch-status-badge').className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-semibold';
+
+      updatePortfolioUI();
+    }
+
+    // 시연용 급등/급락 시뮬레이터
+    function simulatePriceShock(multiplier) {
+      if (holdingBtc <= 0) {
+        alert('먼저 [1회 분할 매수 실행] 버튼을 눌러 코인을 매수한 뒤 테스트해 주세요.');
+        return;
+      }
+      if (!isAutoWatchActive) {
+        document.getElementById('auto-watch-toggle').checked = true;
+        toggleAutoWatch();
+      }
+      const simulatedPrice = Math.round(currentBtcPrice * multiplier);
+      addOrderLog(`[시연 시뮬레이션] 가상 시세 변동 발생: ₩${currentBtcPrice.toLocaleString()} → ₩${simulatedPrice.toLocaleString()}`, 'text-purple-400');
+      checkAutoWatchTrigger(simulatedPrice);
+    }
+
+    function resetPortfolio() {
+      totalBudget = parseFloat(budgetInput.value) || 10000000;
+      splitCount = Math.max(1, parseInt(splitInput.value) || 5);
+      remainingBudget = totalBudget;
+      executedSplits = 0;
+      holdingBtc = 0;
+      totalInvestedKrw = 0;
+      isAutoWatchActive = false;
+
+      document.getElementById('auto-watch-toggle').checked = false;
+      document.getElementById('watch-status-badge').textContent = '감시 대기 중';
+      document.getElementById('watch-status-badge').className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 font-semibold';
+
+      addOrderLog('[초기화] 분할 매수 예산과 보유 현황이 초기화되었습니다.', 'text-slate-400');
+      updatePortfolioUI();
+    }
+
+    // ==========================================
+    // 4. WebSocket & Web3 지갑 연동
+    // ==========================================
     let ws = null;
     let pingTimer = null;
 
@@ -530,67 +785,9 @@
 
         const shortAddr = `${userWalletAddress.slice(0, 6)}...${userWalletAddress.slice(-4)}`;
         document.getElementById('connect-wallet-btn').textContent = `🟢 ${shortAddr}`;
-        document.getElementById('wallet-badge').textContent = 'Web3 연결됨';
-        document.getElementById('wallet-badge').className = 'text-[11px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400';
       } catch (err) {
         console.error('지갑 연결 거부됨:', err);
       }
-    }
-
-    const swapInput = document.getElementById('swap-krw-input');
-    function updateSwapCalculation() {
-      const amount = parseFloat(swapInput.value) || 0;
-      const feeRate = 0.02;
-      const feeKrw = Math.round(amount * feeRate);
-      const netKrw = amount - feeKrw;
-      const receiveBtc = currentBtcPrice > 0 ? (netKrw / currentBtcPrice) : 0;
-
-      document.getElementById('swap-total-krw').textContent = `₩${amount.toLocaleString()}`;
-      document.getElementById('swap-fee-krw').textContent = `₩${feeKrw.toLocaleString()}`;
-      document.getElementById('swap-net-krw').textContent = `₩${netKrw.toLocaleString()}`;
-      document.getElementById('swap-receive-btc').textContent = `${receiveBtc.toFixed(8)} BTC`;
-    }
-    swapInput.addEventListener('input', updateSwapCalculation);
-
-    async function executeSwapSimulation() {
-      const amount = parseFloat(swapInput.value) || 0;
-      if (amount <= 0) {
-        alert('환전할 금액을 입력해주세요.');
-        return;
-      }
-
-      const feeKrw = Math.round(amount * 0.02);
-      const netKrw = amount - feeKrw;
-      const receiveBtc = (netKrw / currentBtcPrice).toFixed(8);
-
-      if (userWalletAddress && window.ethereum) {
-        try {
-          const provider = new ethers.BrowserProvider(window.ethereum);
-          const signer = await provider.getSigner();
-          const msg = `[제작자 수수료 정산 승인]\n총 금액: ₩${amount.toLocaleString()}\n제작자 수수료(2%): ₩${feeKrw.toLocaleString()} -> ${ADMIN_TREASURY_WALLET}`;
-          await signer.signMessage(msg);
-        } catch (e) {
-          alert('지갑 서명이 취소되었습니다.');
-          return;
-        }
-      }
-
-      // 제작자 수익 누적 및 카운트 증가
-      accumulatedFeeKrw += feeKrw;
-      totalTxCount += 1;
-
-      document.getElementById('accumulated-fee').textContent = `₩${accumulatedFeeKrw.toLocaleString()}`;
-      document.getElementById('total-tx-count').textContent = `${totalTxCount} 건`;
-
-      // 실시간 정산 로그 상자에 내역 추가
-      const logBox = document.getElementById('tx-log-box');
-      const timeStr = new Date().toLocaleTimeString();
-      const logItem = document.createElement('div');
-      logItem.className = "text-emerald-400 font-mono";
-      logItem.textContent = `[${timeStr}] 수수료 ₩${feeKrw.toLocaleString()} 입금완료 (${ADMIN_TREASURY_WALLET.slice(0, 6)}...)`;
-      logBox.insertBefore(logItem, logBox.firstChild);
-
-      console.log(`[제작자 정산 완료] 누적 수익: ₩${accumulatedFeeKrw.toLocaleString()} (총 ${totalTxCount}건)`);
     }
 
     // 초기 실행
