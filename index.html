@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>모의 주식 자동 매매 서비스 프로토타입</title>
+  <title>모의 주식·코인 50종 통합 실시간 자동 매매 프로토타입</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lightweight Charts -->
@@ -26,6 +26,11 @@
       background-color: rgba(59, 130, 246, 0.15);
       border-left: 3px solid #3b82f6;
     }
+    /* 스크롤바 커스텀 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0e11; }
+    ::-webkit-scrollbar-thumb { background: #2b313e; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4252; }
   </style>
 </head>
 <body class="min-h-screen py-6 px-4">
@@ -38,11 +43,13 @@
           AI
         </div>
         <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-lg font-bold text-white">모의 주식 자동 매매 서비스</h1>
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400">모의투자 전용</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg font-bold text-white">통합 실시간 자동 매매 서비스 (50종 연결)</h1>
+            <span id="ws-status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> 실시간 연결됨
+            </span>
           </div>
-          <p class="text-xs text-slate-400">데모 계정 자동 로그인됨 · <span class="font-mono text-slate-300">ID: DEMO-2026-8842 (김모의)</span></p>
+          <p class="text-xs text-slate-400 mt-0.5">데모 계정 자동 로그인됨 · <span class="font-mono text-slate-300">ID: DEMO-2026-8842 (김모의)</span></p>
         </div>
       </div>
 
@@ -69,8 +76,9 @@
     <!-- 1. Main Price Overview Card -->
     <section class="card-bg rounded-2xl p-6">
       <div class="flex items-center gap-2 mb-1">
-        <span id="selected-asset-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-500/20 text-purple-400">국내주식</span>
-        <span id="selected-asset-sub" class="text-xs text-slate-400">005930 / KRW · KOSPI 모의호가</span>
+        <span id="selected-asset-rank" class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-800 text-slate-300">#1</span>
+        <span id="selected-asset-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-500/20 text-purple-400">모의주식</span>
+        <span id="selected-asset-sub" class="text-xs text-slate-400">005930 / KRW · KOSPI 실시간</span>
       </div>
       <div class="flex flex-wrap items-baseline justify-between gap-4">
         <div>
@@ -137,29 +145,33 @@
       <div id="tv-chart" class="w-full h-[350px]"></div>
     </section>
 
-    <!-- 3. Bottom Grid: 주식·코인 종목 목록 + AI 자동 매매 봇 패널 -->
+    <!-- 3. Bottom Grid: 50종 통합 리스트 + AI 자동 매매 봇 패널 -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
       
-      <!-- 종목 선택 테이블 (5칸) -->
-      <section class="lg:col-span-5 card-bg rounded-2xl p-5">
-        <div class="flex justify-between items-center mb-3">
-          <h3 class="text-sm font-bold text-white">📋 모의투자 종목 리스트</h3>
+      <!-- 50개 종목 선택 테이블 (5칸) -->
+      <section class="lg:col-span-5 card-bg rounded-2xl p-5 flex flex-col">
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="text-sm font-bold text-white">📋 통합 종목 리스트 (<span id="asset-total-count">50</span>종)</h3>
           <div class="flex gap-1 text-[11px]">
-            <button onclick="filterCategory('STOCK')" id="tab-stock" class="px-2 py-1 rounded bg-blue-600 text-white font-semibold">주식</button>
+            <button onclick="filterCategory('ALL')" id="tab-all" class="px-2 py-1 rounded bg-blue-600 text-white font-semibold">전체</button>
+            <button onclick="filterCategory('STOCK')" id="tab-stock" class="px-2 py-1 rounded bg-slate-800 text-slate-400 hover:text-white">주식</button>
             <button onclick="filterCategory('CRYPTO')" id="tab-crypto" class="px-2 py-1 rounded bg-slate-800 text-slate-400 hover:text-white">코인</button>
-            <button onclick="filterCategory('ALL')" id="tab-all" class="px-2 py-1 rounded bg-slate-800 text-slate-400 hover:text-white">전체</button>
           </div>
         </div>
-        <p class="text-[11px] text-slate-400 mb-2">종목을 클릭하면 자동 매매 봇 설정과 차트가 전환됩니다.</p>
+        <div class="mb-2.5">
+          <input type="text" id="asset-search-input" oninput="renderAssetTable()" placeholder="종목명, 심볼 또는 번호(1~50) 검색..."
+            class="w-full bg-[#0b0e11] border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+        </div>
 
         <div class="overflow-x-auto max-h-[360px] overflow-y-auto">
           <table class="w-full text-left text-xs">
-            <thead class="text-slate-400 border-b border-slate-800 sticky top-0 bg-[#131722]">
+            <thead class="text-slate-400 border-b border-slate-800 sticky top-0 bg-[#131722] z-10">
               <tr>
+                <th class="pb-2.5 pl-1 font-medium w-9">No</th>
                 <th class="pb-2.5 font-medium">종목명</th>
                 <th class="pb-2.5 font-medium text-right">현재가</th>
                 <th class="pb-2.5 font-medium text-right">등락률</th>
-                <th class="pb-2.5 font-medium text-right">봇 상태</th>
+                <th class="pb-2.5 font-medium text-right pr-1">봇</th>
               </tr>
             </thead>
             <tbody id="asset-list-body" class="divide-y divide-slate-800/60 text-sm">
@@ -287,7 +299,7 @@
             <button onclick="clearBotLogs()" class="text-slate-500 hover:text-slate-300">로그 지우기</button>
           </div>
           <div id="order-log-box" class="w-full h-24 bg-[#0b0e11] border border-slate-800 rounded-lg p-2.5 overflow-y-auto font-mono text-[11px] text-slate-400 space-y-1">
-            <div class="text-emerald-400">[계정 연결] 모의투자 데모 계정(DEMO-2026-8842)이 활성화되었습니다. 초기 시드머니: ₩50,000,000</div>
+            <div class="text-emerald-400">[계정 연결] 모의투자 데모 계정(DEMO-2026-8842)이 활성화되었습니다. 총 50개 종목 실시간 연결 준비 완료.</div>
           </div>
         </div>
       </section>
@@ -302,29 +314,44 @@
 
   <script>
     // ==========================================
-    // 1. 모의투자 데모 계정 및 종목 데이터 설정
+    // 1. 50개 통합 종목 설정 (국내외 주식 10종 + 업비트 실시간 코인 40종)
     // ==========================================
     const INITIAL_MOCK_CASH = 50000000;
     let mockCash = INITIAL_MOCK_CASH;
     let totalRealizedPnl = 0;
 
-    const ASSETS = [
+    const STOCK_ASSETS = [
       { id: 'STK-005930', type: 'STOCK', name: '삼성전자', symbol: '005930', exchange: 'KOSPI', basePrice: 74500, unitLabel: '주', decimals: 0 },
       { id: 'STK-000660', type: 'STOCK', name: 'SK하이닉스', symbol: '000660', exchange: 'KOSPI', basePrice: 198000, unitLabel: '주', decimals: 0 },
       { id: 'STK-035420', type: 'STOCK', name: 'NAVER', symbol: '035420', exchange: 'KOSPI', basePrice: 215000, unitLabel: '주', decimals: 0 },
+      { id: 'STK-005380', type: 'STOCK', name: '현대차', symbol: '005380', exchange: 'KOSPI', basePrice: 248000, unitLabel: '주', decimals: 0 },
+      { id: 'STK-373220', type: 'STOCK', name: 'LG에너지솔루션', symbol: '373220', exchange: 'KOSPI', basePrice: 389000, unitLabel: '주', decimals: 0 },
+      { id: 'STK-035720', type: 'STOCK', name: '카카오', symbol: '035720', exchange: 'KOSPI', basePrice: 43200, unitLabel: '주', decimals: 0 },
       { id: 'STK-NVDA', type: 'STOCK', name: '엔비디아', symbol: 'NVDA', exchange: 'NASDAQ', basePrice: 185000, unitLabel: '주', decimals: 2 },
       { id: 'STK-TSLA', type: 'STOCK', name: '테슬라', symbol: 'TSLA', exchange: 'NASDAQ', basePrice: 342000, unitLabel: '주', decimals: 2 },
-      { id: 'KRW-BTC', type: 'CRYPTO', name: '비트코인', symbol: 'BTC', exchange: '업비트', unitLabel: 'BTC', decimals: 6 },
-      { id: 'KRW-ETH', type: 'CRYPTO', name: '이더리움', symbol: 'ETH', exchange: '업비트', unitLabel: 'ETH', decimals: 5 },
-      { id: 'KRW-SOL', type: 'CRYPTO', name: '솔라나', symbol: 'SOL', exchange: '업비트', unitLabel: 'SOL', decimals: 4 }
+      { id: 'STK-AAPL', type: 'STOCK', name: '애플', symbol: 'AAPL', exchange: 'NASDAQ', basePrice: 312000, unitLabel: '주', decimals: 2 },
+      { id: 'STK-MSFT', type: 'STOCK', name: '마이크로소프트', symbol: 'MSFT', exchange: 'NASDAQ', basePrice: 595000, unitLabel: '주', decimals: 2 }
     ];
 
+    // 업비트 KRW 마켓 주요 코인 40종 (주식 10종 + 코인 40종 = 총 50종 연결)
+    const FALLBACK_CRYPTO_LIST = [
+      ['KRW-BTC', '비트코인'], ['KRW-ETH', '이더리움'], ['KRW-XRP', '리플'], ['KRW-SOL', '솔라나'], ['KRW-DOGE', '도지코인'],
+      ['KRW-ADA', '에이다'], ['KRW-AVAX', '아발란체'], ['KRW-SHIB', '시바이누'], ['KRW-DOT', '폴카닷'], ['KRW-TRX', '트론'],
+      ['KRW-LINK', '체인링크'], ['KRW-MATIC', '폴리곤'], ['KRW-BCH', '비트코인캐시'], ['KRW-NEAR', '니어프로토콜'], ['KRW-ETC', '이더리움클래식'],
+      ['KRW-ATOM', '코스모스'], ['KRW-XLM', '스텔라루멘'], ['KRW-APT', '앱토스'], ['KRW-SUI', '수이'], ['KRW-ARB', '아비트럼'],
+      ['KRW-OP', '옵티미즘'], ['KRW-STX', '스택스'], ['KRW-IMX', '이뮤터블엑스'], ['KRW-HBAR', '헤데라'], ['KRW-VET', '비체인'],
+      ['KRW-ALGO', '알고랜드'], ['KRW-SAND', '샌드박스'], ['KRW-MANA', '디센트럴랜드'], ['KRW-AXS', '엑시인피니티'], ['KRW-EOS', '이오스'],
+      ['KRW-AAVE', '에이브'], ['KRW-GRT', '더그래프'], ['KRW-THETA', '쎄타토큰'], ['KRW-FLOW', '플로우'], ['KRW-XTZ', '테조스'],
+      ['KRW-CHZ', '칠리즈'], ['KRW-MINA', '미나'], ['KRW-KAVA', '카바'], ['KRW-ZIL', '질리카'], ['KRW-IOTA', '아이오타']
+    ];
+
+    let ASSETS = [];
     let selectedAssetId = 'STK-005930';
-    let currentCategoryFilter = 'STOCK';
+    let currentCategoryFilter = 'ALL'; // 종류를 따지지 않고 전체 50종 기본 표시
     const marketDataMap = {};
     const botStates = {};
 
-    ASSETS.forEach(asset => {
+    function initAssetState(asset) {
       botStates[asset.id] = {
         isActive: false,
         budget: 10000000,
@@ -351,8 +378,43 @@
           accPrice: Math.round(asset.basePrice * 5200000),
           volume: 5200000
         };
+      } else if (!marketDataMap[asset.id]) {
+        marketDataMap[asset.id] = {
+          price: 0,
+          prevClose: 0,
+          changePrice: 0,
+          changeRate: 0,
+          high: 0,
+          low: 0,
+          accPrice: 0,
+          volume: 0
+        };
       }
-    });
+    }
+
+    function buildInitial50Assets() {
+      const cryptoAssets = FALLBACK_CRYPTO_LIST.map(([market, name]) => {
+        const symbol = market.replace('KRW-', '');
+        return {
+          id: market,
+          type: 'CRYPTO',
+          name: name,
+          symbol: symbol,
+          exchange: '업비트',
+          unitLabel: symbol,
+          decimals: 4
+        };
+      });
+
+      // 주식 10종 + 코인 40종 = 정확히 50종 구성 (1~50번 순번 부여)
+      ASSETS = [...STOCK_ASSETS, ...cryptoAssets].slice(0, 50).map((item, idx) => ({
+        ...item,
+        rank: idx + 1
+      }));
+
+      ASSETS.forEach(initAssetState);
+      document.getElementById('asset-total-count').textContent = ASSETS.length;
+    }
 
     let currentTf = { type: 'minutes', unit: 1 };
     let rawCandles = [];
@@ -620,14 +682,14 @@
         }
 
         bot.isActive = true;
-        addBotLog(`🤖 [${asset.name}] 자동 매매 봇 가동 시작! (예산 ₩${bot.budget.toLocaleString()} / ${bot.splitCount}회 분할)`, 'text-emerald-400 font-bold');
+        addBotLog(`🤖 [#${asset.rank} ${asset.name}] 자동 매매 봇 가동 시작! (예산 ₩${bot.budget.toLocaleString()} / ${bot.splitCount}회 분할)`, 'text-emerald-400 font-bold');
 
-        if (bot.executedSplits === 0) {
+        if (bot.executedSplits === 0 && marketDataMap[selectedAssetId].price > 0) {
           executeBotSplitBuy(selectedAssetId, marketDataMap[selectedAssetId].price, '1회차 초기 자동 진입');
         }
       } else {
         bot.isActive = false;
-        addBotLog(`⏸ [${asset.name}] 자동 매매 봇이 일시 정지되었습니다.`, 'text-slate-400');
+        addBotLog(`⏸ [#${asset.rank} ${asset.name}] 자동 매매 봇이 일시 정지되었습니다.`, 'text-slate-400');
       }
 
       updateBotUI();
@@ -638,7 +700,7 @@
       const asset = ASSETS.find(a => a.id === assetId);
       const bot = botStates[assetId];
 
-      if (bot.executedSplits >= bot.splitCount || bot.remainingBudget <= 0) return;
+      if (bot.executedSplits >= bot.splitCount || bot.remainingBudget <= 0 || livePrice <= 0) return;
 
       const isLast = (bot.executedSplits + 1) === bot.splitCount;
       let orderAmount = isLast ? bot.remainingBudget : Math.floor(bot.budget / bot.splitCount);
@@ -663,7 +725,7 @@
       bot.lastBuyPrice = livePrice;
 
       addBotLog(
-        `📈 [자동매수 · ${asset.name}] ${reason} (${bot.executedSplits}/${bot.splitCount}회) → ${boughtQty.toLocaleString()}${asset.unitLabel} @ ₩${livePrice.toLocaleString()} (투입 ₩${actualSpentKrw.toLocaleString()})`,
+        `📈 [자동매수 · ${asset.name}] ${reason} (${bot.executedSplits}/${bot.splitCount}회) → ${boughtQty.toLocaleString()}${asset.unitLabel} @ ₩${livePrice.toLocaleString()}`,
         'text-red-400'
       );
 
@@ -748,10 +810,10 @@
         toggleAutoBot();
       }
 
-      const newPrice = Math.max(100, Math.round(m.price * multiplier));
+      const newPrice = Math.max(10, Number((m.price * multiplier).toFixed(m.price < 1000 ? 2 : 0)));
       m.price = newPrice;
       m.changePrice = newPrice - m.prevClose;
-      m.changeRate = m.changePrice / m.prevClose;
+      m.changeRate = m.prevClose > 0 ? m.changePrice / m.prevClose : 0;
       m.high = Math.max(m.high, newPrice);
       m.low = Math.min(m.low, newPrice);
 
@@ -792,7 +854,7 @@
     }
 
     // ==========================================
-    // 4. UI 업데이트 및 종목 전환
+    // 4. UI 업데이트 및 50종 종목 전환
     // ==========================================
     function updateAccountHeader() {
       let holdingValuation = 0;
@@ -868,6 +930,7 @@
       const asset = ASSETS.find(a => a.id === assetId);
       const bot = botStates[assetId];
 
+      document.getElementById('selected-asset-rank').textContent = `#${asset.rank}`;
       const badgeEl = document.getElementById('selected-asset-badge');
       if (asset.type === 'STOCK') {
         badgeEl.textContent = '모의주식';
@@ -879,7 +942,7 @@
 
       document.getElementById('selected-asset-sub').textContent = `${asset.symbol} / KRW · ${asset.exchange}`;
       document.getElementById('selected-asset-title').textContent = `${asset.name} (${asset.symbol})`;
-      document.getElementById('trade-asset-name').textContent = asset.name;
+      document.getElementById('trade-asset-name').textContent = `#${asset.rank} ${asset.name}`;
 
       document.getElementById('bot-budget-input').value = bot.budget;
       document.getElementById('bot-split-input').value = bot.splitCount;
@@ -896,7 +959,7 @@
 
     function filterCategory(cat) {
       currentCategoryFilter = cat;
-      ['STOCK', 'CRYPTO', 'ALL'].forEach(c => {
+      ['ALL', 'STOCK', 'CRYPTO'].forEach(c => {
         const btn = document.getElementById(`tab-${c.toLowerCase()}`);
         btn.className = c === cat
           ? 'px-2 py-1 rounded bg-blue-600 text-white font-semibold'
@@ -907,9 +970,19 @@
 
     function renderAssetTable() {
       const tbody = document.getElementById('asset-list-body');
+      const keyword = (document.getElementById('asset-search-input')?.value || '').trim().toLowerCase();
       tbody.innerHTML = '';
 
-      ASSETS.filter(a => currentCategoryFilter === 'ALL' || a.type === currentCategoryFilter).forEach(asset => {
+      const filtered = ASSETS.filter(a => {
+        const matchCat = currentCategoryFilter === 'ALL' || a.type === currentCategoryFilter;
+        const matchKeyword = !keyword ||
+          a.name.toLowerCase().includes(keyword) ||
+          a.symbol.toLowerCase().includes(keyword) ||
+          String(a.rank) === keyword;
+        return matchCat && matchKeyword;
+      });
+
+      filtered.forEach(asset => {
         const m = marketDataMap[asset.id];
         const bot = botStates[asset.id];
         if (!m) return;
@@ -929,14 +1002,21 @@
           ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">ON</span>'
           : '<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 text-[10px]">OFF</span>';
 
+        const typeDot = asset.type === 'STOCK'
+          ? '<span class="inline-block w-1.5 h-1.5 rounded-full bg-purple-400 mr-1"></span>'
+          : '<span class="inline-block w-1.5 h-1.5 rounded-full bg-amber-400 mr-1"></span>';
+
+        const priceText = m.price > 0 ? `₩${m.price.toLocaleString()}` : '불러오는 중...';
+
         tr.innerHTML = `
-          <td class="py-3 pl-2">
-            <div class="font-bold text-slate-100">${asset.name}</div>
+          <td class="py-2.5 pl-1 font-mono text-[11px] text-slate-500">${asset.rank}</td>
+          <td class="py-2.5">
+            <div class="font-bold text-slate-100 text-xs">${typeDot}${asset.name}</div>
             <div class="text-[10px] text-slate-500">${asset.symbol} · ${asset.exchange}</div>
           </td>
-          <td class="py-3 text-right font-semibold text-slate-100">₩${m.price.toLocaleString()}</td>
-          <td class="py-3 text-right font-semibold ${colorClass}">${sign}${rateStr}</td>
-          <td class="py-3 text-right pr-1">${botBadge}</td>
+          <td class="py-2.5 text-right font-semibold text-slate-100 text-xs">${priceText}</td>
+          <td class="py-2.5 text-right font-semibold text-xs ${colorClass}">${sign}${rateStr}</td>
+          <td class="py-2.5 text-right pr-1">${botBadge}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -969,7 +1049,7 @@
     }
 
     // ==========================================
-    // 5. 실시간 시세 피드 (모의 주식 호가 엔진 + Upbit WS)
+    // 5. 실시간 시세 피드 (끊김 방지 Upbit WS + 모의 주식 호가 엔진)
     // ==========================================
     setInterval(() => {
       ASSETS.filter(a => a.type === 'STOCK').forEach(stock => {
@@ -996,4 +1076,142 @@
 
       updateAccountHeader();
       renderAssetTable();
-      if (ASSETS.find(a => a.id === selectedAsset
+      if (ASSETS.find(a => a.id === selectedAssetId)?.type === 'STOCK') {
+        updateMainPriceCard();
+        updateBotUI();
+      }
+    }, 1500);
+
+    async function fetchInitialCryptoTickers() {
+      try {
+        const cryptoCodes = ASSETS.filter(a => a.type === 'CRYPTO').map(a => a.id).join(',');
+        const res = await fetch(`https://api.upbit.com/v1/ticker?markets=${cryptoCodes}`);
+        const data = await res.json();
+        data.forEach(item => {
+          marketDataMap[item.market] = {
+            price: item.trade_price,
+            prevClose: item.prev_closing_price,
+            changePrice: item.signed_change_price,
+            changeRate: item.signed_change_rate,
+            high: item.high_price,
+            low: item.low_price,
+            accPrice: item.acc_trade_price_24h,
+            volume: item.acc_trade_volume_24h
+          };
+        });
+        renderAssetTable();
+        if (ASSETS.find(a => a.id === selectedAssetId)?.type === 'CRYPTO') {
+          updateMainPriceCard();
+        }
+      } catch (e) {
+        console.error('초기 코인 시세 로드 실패:', e);
+      }
+    }
+
+    let ws = null;
+    let pingTimer = null;
+    let reconnectDelay = 1000;
+
+    function setWsStatusBadge(connected) {
+      const el = document.getElementById('ws-status');
+      if (connected) {
+        el.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> 실시간 연결됨 (50종)';
+        el.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+      } else {
+        el.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> 재연결 중...';
+        el.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30';
+      }
+    }
+
+    function connectWebSocket() {
+      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+
+      ws = new WebSocket('wss://api.upbit.com/websocket/v1');
+
+      ws.onopen = () => {
+        reconnectDelay = 1000;
+        setWsStatusBadge(true);
+
+        const codes = ASSETS.filter(a => a.type === 'CRYPTO').map(a => a.id);
+        ws.send(JSON.stringify([
+          { ticket: 'MOCK_50_ASSETS_STREAM' },
+          { type: 'ticker', codes }
+        ]));
+
+        // 25초마다 PING 전송하여 유휴 끊김 방지
+        if (pingTimer) clearInterval(pingTimer);
+        pingTimer = setInterval(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send('PING');
+          }
+        }, 25000);
+      };
+
+      ws.onmessage = async (event) => {
+        const text = event.data instanceof Blob ? await event.data.text() : event.data;
+        if (text === 'PONG') return;
+
+        try {
+          const data = JSON.parse(text);
+          if (data.type === 'ticker' && marketDataMap[data.code]) {
+            marketDataMap[data.code] = {
+              price: data.trade_price,
+              prevClose: data.prev_closing_price,
+              changePrice: data.signed_change_price,
+              changeRate: data.signed_change_rate,
+              high: data.high_price,
+              low: data.low_price,
+              accPrice: data.acc_trade_price_24h,
+              volume: data.acc_trade_volume_24h
+            };
+
+            evaluateBotTick(data.code, data.trade_price);
+
+            if (data.code === selectedAssetId) {
+              updateMainPriceCard();
+              updateBotUI();
+              if (rawCandles.length > 0) {
+                const lastCandle = rawCandles[rawCandles.length - 1];
+                lastCandle.close = data.trade_price;
+                lastCandle.high = Math.max(lastCandle.high, data.trade_price);
+                lastCandle.low = Math.min(lastCandle.low, data.trade_price);
+                candleSeries.update(lastCandle);
+                updateLastCandleMA();
+              }
+            }
+          }
+        } catch (err) {
+          // 비JSON 메시지 무시
+        }
+      };
+
+      ws.onclose = () => {
+        if (pingTimer) clearInterval(pingTimer);
+        setWsStatusBadge(false);
+        setTimeout(connectWebSocket, reconnectDelay);
+        reconnectDelay = Math.min(reconnectDelay * 1.5, 8000);
+      };
+
+      ws.onerror = () => {
+        ws.close();
+      };
+    }
+
+    // 브라우저 탭 복귀 시 즉시 연결 상태 복구
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+          fetchInitialCryptoTickers();
+          connectWebSocket();
+        }
+      }
+    });
+
+    // 초기 실행
+    buildInitial50Assets();
+    fetchInitialCryptoTickers();
+    selectAsset('STK-005930');
+    connectWebSocket();
+  </script>
+</body>
+</html>
