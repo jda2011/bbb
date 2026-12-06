@@ -3,13 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>코인 & 주식 통합 실시간 시세·분할 매수·자동 감시 프로토타입</title>
+  <title>모의 주식 자동 매매 서비스 프로토타입</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lightweight Charts -->
   <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
-  <!-- Ethers.js -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js"></script>
 
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700;800&display=swap');
@@ -33,17 +31,37 @@
 <body class="min-h-screen py-6 px-4">
   <div class="max-w-6xl mx-auto space-y-5">
 
-    <!-- Top Header -->
-    <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-2">
-      <div class="flex items-center gap-2.5">
-        <span class="text-2xl font-bold text-white">📈 코인 & 주식 통합 트레이딩 프로토타입</span>
+    <!-- Top Header & 모의투자 데모 계정 바 -->
+    <header class="card-bg rounded-2xl p-4 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-400 flex items-center justify-center font-extrabold text-lg">
+          AI
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold text-white">모의 주식 자동 매매 서비스</h1>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400">모의투자 전용</span>
+          </div>
+          <p class="text-xs text-slate-400">데모 계정 자동 로그인됨 · <span class="font-mono text-slate-300">ID: DEMO-2026-8842 (김모의)</span></p>
+        </div>
       </div>
-      <div class="flex items-center gap-4">
-        <span id="ws-status" class="flex items-center gap-1.5 text-xs text-emerald-400">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> 실시간 시세 가동 중
-        </span>
-        <button id="connect-wallet-btn" onclick="connectWallet()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors">
-          🦊 지갑 연결 (Web3)
+
+      <!-- 모의 계좌 실시간 자산 현황 -->
+      <div class="flex flex-wrap items-center gap-4 sm:gap-6 bg-[#0b0e11] border border-slate-800 rounded-xl px-4 py-2.5 text-xs w-full lg:w-auto justify-between">
+        <div>
+          <div class="text-slate-400">가용 모의 현금</div>
+          <div id="account-cash" class="text-sm font-bold text-white mt-0.5">₩50,000,000</div>
+        </div>
+        <div>
+          <div class="text-slate-400">총 평가자산</div>
+          <div id="account-total-equity" class="text-sm font-bold text-amber-400 mt-0.5">₩50,000,000</div>
+        </div>
+        <div>
+          <div class="text-slate-400">누적 실현손익</div>
+          <div id="account-realized-pnl" class="text-sm font-bold text-slate-200 mt-0.5">₩0 (0.00%)</div>
+        </div>
+        <button onclick="resetAllMockAccount()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold transition-colors">
+          계좌 초기화
         </button>
       </div>
     </header>
@@ -51,27 +69,27 @@
     <!-- 1. Main Price Overview Card -->
     <section class="card-bg rounded-2xl p-6">
       <div class="flex items-center gap-2 mb-1">
-        <span id="selected-asset-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/20 text-amber-400">가상자산</span>
-        <span id="selected-asset-sub" class="text-xs text-slate-400">BTC / KRW · 업비트 실시간</span>
+        <span id="selected-asset-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-500/20 text-purple-400">국내주식</span>
+        <span id="selected-asset-sub" class="text-xs text-slate-400">005930 / KRW · KOSPI 모의호가</span>
       </div>
       <div class="flex flex-wrap items-baseline justify-between gap-4">
         <div>
-          <h1 id="main-price" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">0 KRW</h1>
+          <h2 id="main-price" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">74,500 KRW</h2>
           <div id="main-change" class="text-sm font-semibold mt-1.5 text-slate-400">0 (0.00%)</div>
         </div>
         <div class="text-right text-xs text-slate-400">
           <div>선택된 종목</div>
-          <div id="selected-asset-title" class="text-lg font-bold text-white mt-0.5">비트코인 (BTC)</div>
+          <div id="selected-asset-title" class="text-lg font-bold text-white mt-0.5">삼성전자 (005930)</div>
         </div>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-5 border-t border-slate-800 text-xs">
         <div>
-          <div class="text-slate-400 mb-1">24h 고가</div>
+          <div class="text-slate-400 mb-1">당일 고가</div>
           <div id="stat-high" class="text-sm font-bold text-slate-100">0</div>
         </div>
         <div>
-          <div class="text-slate-400 mb-1">24h 저가</div>
+          <div class="text-slate-400 mb-1">당일 저가</div>
           <div id="stat-low" class="text-sm font-bold text-slate-100">0</div>
         </div>
         <div>
@@ -93,13 +111,12 @@
           <button data-type="minutes" data-unit="5" class="tf-btn px-3 py-1.5 rounded-full bg-slate-800/80 text-slate-400 hover:text-white">5분</button>
           <button data-type="minutes" data-unit="15" class="tf-btn px-3 py-1.5 rounded-full bg-slate-800/80 text-slate-400 hover:text-white">15분</button>
           <button data-type="minutes" data-unit="60" class="tf-btn px-3 py-1.5 rounded-full bg-slate-800/80 text-slate-400 hover:text-white">1시간</button>
-          <button data-type="minutes" data-unit="240" class="tf-btn px-3 py-1.5 rounded-full bg-slate-800/80 text-slate-400 hover:text-white">4시간</button>
-          <button data-type="days" data-unit="1" class="tf-btn px-3 py-1.5 rounded-full bg-slate-800/80 text-slate-400 hover:text-white">일</button>
-          <button data-type="weeks" data-unit="1" class="tf-btn px-3 py-1.5 rounded-full bg-slate-800/80 text-slate-400 hover:text-white">주</button>
-          <button data-type="months" data-unit="1" class="tf-btn px-3 py-1.5 rounded-full bg-slate-800/80 text-slate-400 hover:text-white">월</button>
+          <button data-type="days" data-unit="1" class="tf-btn px-3 py-1.5 rounded-full bg-slate-800/80 text-slate-400 hover:text-white">일봉</button>
+          <button data-type="weeks" data-unit="1" class="tf-btn px-3 py-1.5 rounded-full bg-slate-800/80 text-slate-400 hover:text-white">주봉</button>
+          <button data-type="months" data-unit="1" class="tf-btn px-3 py-1.5 rounded-full bg-slate-800/80 text-slate-400 hover:text-white">월봉</button>
         </div>
 
-        <div class="flex items-center gap-4 text-xs">
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4 text-xs">
           <span id="chart-loading" class="hidden text-amber-400 animate-pulse font-medium">불러오는 중...</span>
           <label class="flex items-center gap-1.5 cursor-pointer text-amber-400">
             <input type="checkbox" id="chk-ma5" checked class="accent-blue-500 rounded"> — MA5
@@ -110,35 +127,39 @@
           <label class="flex items-center gap-1.5 cursor-pointer text-purple-400">
             <input type="checkbox" id="chk-ma60" checked class="accent-blue-500 rounded"> — MA60
           </label>
+          <label class="flex items-center gap-1.5 cursor-pointer text-cyan-400">
+            <input type="checkbox" id="chk-ma120" checked class="accent-blue-500 rounded"> — MA120
+          </label>
         </div>
       </div>
 
       <!-- Chart Container -->
-      <div id="tv-chart" class="w-full h-[360px]"></div>
+      <div id="tv-chart" class="w-full h-[350px]"></div>
     </section>
 
-    <!-- 3. Bottom Grid: 코인·주식 종목 목록 + 전액 분할 매수 & 자동 감시 주문 모듈 -->
+    <!-- 3. Bottom Grid: 주식·코인 종목 목록 + AI 자동 매매 봇 패널 -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
       
       <!-- 종목 선택 테이블 (5칸) -->
       <section class="lg:col-span-5 card-bg rounded-2xl p-5">
         <div class="flex justify-between items-center mb-3">
-          <h3 class="text-sm font-bold text-white">📋 코인 & 주식 종목 선택</h3>
+          <h3 class="text-sm font-bold text-white">📋 모의투자 종목 리스트</h3>
           <div class="flex gap-1 text-[11px]">
-            <button onclick="filterCategory('ALL')" id="tab-all" class="px-2 py-1 rounded bg-blue-600 text-white font-semibold">전체</button>
+            <button onclick="filterCategory('STOCK')" id="tab-stock" class="px-2 py-1 rounded bg-blue-600 text-white font-semibold">주식</button>
             <button onclick="filterCategory('CRYPTO')" id="tab-crypto" class="px-2 py-1 rounded bg-slate-800 text-slate-400 hover:text-white">코인</button>
-            <button onclick="filterCategory('STOCK')" id="tab-stock" class="px-2 py-1 rounded bg-slate-800 text-slate-400 hover:text-white">주식</button>
+            <button onclick="filterCategory('ALL')" id="tab-all" class="px-2 py-1 rounded bg-slate-800 text-slate-400 hover:text-white">전체</button>
           </div>
         </div>
-        <p class="text-[11px] text-slate-400 mb-2">종목을 클릭하면 차트와 매매 창이 즉시 전환됩니다.</p>
+        <p class="text-[11px] text-slate-400 mb-2">종목을 클릭하면 자동 매매 봇 설정과 차트가 전환됩니다.</p>
 
-        <div class="overflow-x-auto max-h-[340px] overflow-y-auto">
+        <div class="overflow-x-auto max-h-[360px] overflow-y-auto">
           <table class="w-full text-left text-xs">
             <thead class="text-slate-400 border-b border-slate-800 sticky top-0 bg-[#131722]">
               <tr>
                 <th class="pb-2.5 font-medium">종목명</th>
                 <th class="pb-2.5 font-medium text-right">현재가</th>
-                <th class="pb-2.5 font-medium text-right">전일대비</th>
+                <th class="pb-2.5 font-medium text-right">등락률</th>
+                <th class="pb-2.5 font-medium text-right">봇 상태</th>
               </tr>
             </thead>
             <tbody id="asset-list-body" class="divide-y divide-slate-800/60 text-sm">
@@ -147,110 +168,111 @@
         </div>
       </section>
 
-      <!-- 전액 분할 매수(DCA) + 매도 & 자동 감시 주문 시뮬레이터 (7칸) -->
+      <!-- 자동 매매 봇 (전액 분할 매수 + 자동 감시 주문) (7칸) -->
       <section class="lg:col-span-7 card-bg rounded-2xl p-5 flex flex-col justify-between space-y-4">
         <div>
           <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-            <h3 class="text-sm font-bold text-white">🎯 <span id="trade-asset-name" class="text-blue-400">비트코인</span> 매수·매도 & 자동 감시</h3>
-            <span id="watch-status-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 font-semibold">
-              감시 대기 중
-            </span>
+            <h3 class="text-sm font-bold text-white">🤖 <span id="trade-asset-name" class="text-blue-400">삼성전자</span> 자동 매매 봇 설정</h3>
+            <label class="inline-flex items-center cursor-pointer bg-[#0b0e11] border border-slate-700 px-3 py-1 rounded-full">
+              <input type="checkbox" id="bot-active-toggle" onchange="toggleAutoBot()" class="sr-only peer">
+              <div class="w-8 h-4 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all relative peer-checked:bg-emerald-500"></div>
+              <span id="bot-status-label" class="ml-2 text-xs font-bold text-slate-400">자동 매매 OFF</span>
+            </label>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <!-- 좌측: 분할 매수 및 수동 매도 -->
-            <div class="bg-[#0b0e11] border border-slate-800 rounded-xl p-3.5 space-y-3">
-              <div class="font-bold text-slate-200 border-b border-slate-800 pb-2">1단계. 전액 분할 매수 & 매도</div>
+            <!-- 좌측: 전액 분할 매수 전략 -->
+            <div class="bg-[#0b0e11] border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+              <div class="font-bold text-slate-200 border-b border-slate-800 pb-2">1. 자동 분할 매수 전략</div>
               
               <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <label class="block text-slate-400 mb-1">총 투자 예산 (KRW)</label>
-                  <input type="number" id="total-budget-input" value="10000000" step="100000" min="0"
+                  <label class="block text-slate-400 mb-1">종목 할당 예산 (KRW)</label>
+                  <input type="number" id="bot-budget-input" value="10000000" step="500000" min="100000"
                     class="w-full bg-[#131722] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-blue-500">
                 </div>
                 <div>
-                  <label class="block text-slate-400 mb-1">분할 횟수 (회)</label>
-                  <input type="number" id="split-count-input" value="5" min="1" max="50"
+                  <label class="block text-slate-400 mb-1">분할 매수 횟수 (회)</label>
+                  <input type="number" id="bot-split-input" value="5" min="1" max="20"
                     class="w-full bg-[#131722] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-blue-500">
                 </div>
               </div>
 
-              <div class="space-y-1.5 pt-1 text-[11px]">
+              <div>
+                <label class="block text-slate-400 mb-1">추가 분할 매수 트리거 (직전 매수가 대비 하락률 %)</label>
+                <input type="number" id="bot-dip-pct" value="1.0" step="0.2" min="0.1"
+                  class="w-full bg-[#131722] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-amber-500">
+              </div>
+
+              <div class="space-y-1 pt-1 text-[11px] border-t border-slate-800/80">
                 <div class="flex justify-between">
-                  <span class="text-slate-400">1회 분할 매수금:</span>
+                  <span class="text-slate-400">1회 매수 금액:</span>
                   <span id="per-split-amount" class="font-bold text-amber-400">₩2,000,000</span>
                 </div>
                 <div class="flex justify-between">
-                  <span class="text-slate-400">남은 투자 가능 잔액:</span>
-                  <span id="remaining-budget" class="font-semibold text-slate-200">₩10,000,000 (5회 남음)</span>
+                  <span class="text-slate-400">진행 회차 / 남은 예산:</span>
+                  <span id="split-progress" class="font-semibold text-slate-200">0/5회 (₩10,000,000)</span>
                 </div>
                 <div class="flex justify-between">
                   <span class="text-slate-400">평균 매수 단가:</span>
                   <span id="avg-buy-price" class="font-bold text-white">₩0</span>
                 </div>
                 <div class="flex justify-between">
-                  <span class="text-slate-400">보유 수량 / 수익률:</span>
-                  <span id="holding-summary" class="font-bold text-emerald-400">0 (0.00%)</span>
+                  <span class="text-slate-400">보유 수량 / 평가수익률:</span>
+                  <span id="holding-summary" class="font-bold text-emerald-400">0주 (0.00%)</span>
                 </div>
               </div>
-
-              <div class="grid grid-cols-2 gap-1.5 pt-1">
-                <button onclick="executeSplitBuy()" class="py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold transition-colors">
-                  1회 분할 매수
-                </button>
-                <button onclick="executeManualSell()" class="py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold transition-colors">
-                  즉시 전량 매도
-                </button>
-              </div>
-              <button onclick="resetCurrentPortfolio()" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold transition-colors">
-                현재 종목 예산 초기화
-              </button>
             </div>
 
-            <!-- 우측: 자동 감시 주문 설정 -->
-            <div class="bg-[#0b0e11] border border-slate-800 rounded-xl p-3.5 space-y-3">
-              <div class="flex justify-between items-center border-b border-slate-800 pb-2">
-                <span class="font-bold text-slate-200">2단계. 자동 감시 주문</span>
-                <label class="inline-flex items-center cursor-pointer">
-                  <input type="checkbox" id="auto-watch-toggle" onchange="toggleAutoWatch()" class="sr-only peer">
-                  <div class="w-8 h-4 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all relative peer-checked:bg-emerald-500"></div>
-                  <span class="ml-1.5 text-[11px] font-semibold text-slate-300">감시 ON/OFF</span>
-                </label>
-              </div>
+            <!-- 우측: 자동 감시 매도(익절/손절) 전략 -->
+            <div class="bg-[#0b0e11] border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+              <div class="font-bold text-slate-200 border-b border-slate-800 pb-2">2. 자동 감시 매도 (익절·손절)</div>
 
               <div class="grid grid-cols-2 gap-2">
                 <div>
                   <label class="block text-red-400 mb-1">목표 익절률 (+%)</label>
-                  <input type="number" id="take-profit-pct" value="3.0" step="0.5" min="0.1"
+                  <input type="number" id="bot-tp-pct" value="2.0" step="0.5" min="0.2"
                     class="w-full bg-[#131722] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-red-500">
                 </div>
                 <div>
                   <label class="block text-blue-400 mb-1">자동 손절률 (-%)</label>
-                  <input type="number" id="stop-loss-pct" value="2.0" step="0.5" min="0.1"
+                  <input type="number" id="bot-sl-pct" value="2.5" step="0.5" min="0.2"
                     class="w-full bg-[#131722] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-blue-500">
                 </div>
               </div>
 
-              <div class="space-y-1.5 pt-1 text-[11px]">
+              <label class="flex items-center gap-2 pt-1 cursor-pointer text-[11px] text-slate-300">
+                <input type="checkbox" id="bot-auto-restart" checked class="accent-emerald-500 rounded">
+                <span>익절/손절 매도 후 자동으로 다음 사이클 재진입</span>
+              </label>
+
+              <div class="space-y-1 pt-1 text-[11px] border-t border-slate-800/80">
                 <div class="flex justify-between">
-                  <span class="text-slate-400">감시 익절 목표가:</span>
-                  <span id="target-tp-price" class="font-bold text-red-400">₩0</span>
+                  <span class="text-slate-400">다음 추가 매수 감시가:</span>
+                  <span id="next-dip-price" class="font-semibold text-amber-400">-</span>
                 </div>
                 <div class="flex justify-between">
-                  <span class="text-slate-400">감시 손절 방어가:</span>
-                  <span id="target-sl-price" class="font-bold text-blue-400">₩0</span>
+                  <span class="text-slate-400">목표 익절 매도가:</span>
+                  <span id="target-tp-price" class="font-bold text-red-400">-</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">자동 손절 방어가:</span>
+                  <span id="target-sl-price" class="font-bold text-blue-400">-</span>
                 </div>
               </div>
 
-              <!-- 시연용 시세 변동 테스트 버튼 -->
-              <div class="pt-1 border-t border-slate-800/80">
-                <div class="text-[10px] text-slate-500 mb-1.5">시연용 즉시 시세 트리거 테스트:</div>
-                <div class="grid grid-cols-2 gap-1.5">
-                  <button onclick="simulatePriceShock(1.04)" class="py-1.5 rounded bg-red-950/60 hover:bg-red-900/60 border border-red-800/50 text-red-300 text-[11px] font-semibold">
-                    ▲ +4% 급등 테스트
+              <!-- 시연용 주가 변동 시뮬레이터 버튼 -->
+              <div class="pt-1.5 border-t border-slate-800/80">
+                <div class="text-[10px] text-slate-500 mb-1">시연용 즉시 호가 변동 트리거:</div>
+                <div class="grid grid-cols-3 gap-1">
+                  <button onclick="simulateStockMove(0.988)" class="py-1.5 rounded bg-amber-950/60 hover:bg-amber-900/60 border border-amber-800/50 text-amber-300 text-[10px] font-semibold">
+                    ▼ -1.2% 물타기
                   </button>
-                  <button onclick="simulatePriceShock(0.97)" class="py-1.5 rounded bg-blue-950/60 hover:bg-blue-900/60 border border-blue-800/50 text-blue-300 text-[11px] font-semibold">
-                    ▼ -3% 급락 테스트
+                  <button onclick="simulateStockMove(1.025)" class="py-1.5 rounded bg-red-950/60 hover:bg-red-900/60 border border-red-800/50 text-red-300 text-[10px] font-semibold">
+                    ▲ +2.5% 익절
+                  </button>
+                  <button onclick="simulateStockMove(0.97)" class="py-1.5 rounded bg-blue-950/60 hover:bg-blue-900/60 border border-blue-800/50 text-blue-300 text-[10px] font-semibold">
+                    ▼ -3.0% 손절
                   </button>
                 </div>
               </div>
@@ -258,11 +280,14 @@
           </div>
         </div>
 
-        <!-- 실시간 체결 로그 -->
+        <!-- 실시간 자동 매매 봇 체결 로그 -->
         <div>
-          <div class="text-[11px] text-slate-400 mb-1">실시간 분할 매수·매도 & 자동 감시 체결 로그:</div>
+          <div class="flex justify-between items-center text-[11px] text-slate-400 mb-1">
+            <span>실시간 자동 매매 봇 주문·체결 내역:</span>
+            <button onclick="clearBotLogs()" class="text-slate-500 hover:text-slate-300">로그 지우기</button>
+          </div>
           <div id="order-log-box" class="w-full h-24 bg-[#0b0e11] border border-slate-800 rounded-lg p-2.5 overflow-y-auto font-mono text-[11px] text-slate-400 space-y-1">
-            <div class="text-slate-500">[시스템] 코인 및 주식 통합 트레이딩 시뮬레이터가 준비되었습니다.</div>
+            <div class="text-emerald-400">[계정 연결] 모의투자 데모 계정(DEMO-2026-8842)이 활성화되었습니다. 초기 시드머니: ₩50,000,000</div>
           </div>
         </div>
       </section>
@@ -270,46 +295,49 @@
 
     <!-- Footer -->
     <footer class="text-center text-xs text-slate-500 pt-4 pb-6">
-      가상자산 데이터: Upbit Open API · 주식 시세 및 매매 기능은 실제 자금이 사용되지 않는 학술·시연용 프로토타입 시뮬레이터입니다.
+      본 서비스는 모의투자 전용 프로토타입입니다. 실제 금융 거래 및 자금 입출금이 발생하지 않습니다.
     </footer>
 
   </div>
 
   <script>
     // ==========================================
-    // 1. 다중 자산(코인 + 주식) 데이터 정의
+    // 1. 모의투자 데모 계정 및 종목 데이터 설정
     // ==========================================
+    const INITIAL_MOCK_CASH = 50000000;
+    let mockCash = INITIAL_MOCK_CASH;
+    let totalRealizedPnl = 0;
+
     const ASSETS = [
-      // 가상자산 (Upbit 실시간 연동)
+      { id: 'STK-005930', type: 'STOCK', name: '삼성전자', symbol: '005930', exchange: 'KOSPI', basePrice: 74500, unitLabel: '주', decimals: 0 },
+      { id: 'STK-000660', type: 'STOCK', name: 'SK하이닉스', symbol: '000660', exchange: 'KOSPI', basePrice: 198000, unitLabel: '주', decimals: 0 },
+      { id: 'STK-035420', type: 'STOCK', name: 'NAVER', symbol: '035420', exchange: 'KOSPI', basePrice: 215000, unitLabel: '주', decimals: 0 },
+      { id: 'STK-NVDA', type: 'STOCK', name: '엔비디아', symbol: 'NVDA', exchange: 'NASDAQ', basePrice: 185000, unitLabel: '주', decimals: 2 },
+      { id: 'STK-TSLA', type: 'STOCK', name: '테슬라', symbol: 'TSLA', exchange: 'NASDAQ', basePrice: 342000, unitLabel: '주', decimals: 2 },
       { id: 'KRW-BTC', type: 'CRYPTO', name: '비트코인', symbol: 'BTC', exchange: '업비트', unitLabel: 'BTC', decimals: 6 },
       { id: 'KRW-ETH', type: 'CRYPTO', name: '이더리움', symbol: 'ETH', exchange: '업비트', unitLabel: 'ETH', decimals: 5 },
-      { id: 'KRW-XRP', type: 'CRYPTO', name: '리플', symbol: 'XRP', exchange: '업비트', unitLabel: 'XRP', decimals: 2 },
-      { id: 'KRW-SOL', type: 'CRYPTO', name: '솔라나', symbol: 'SOL', exchange: '업비트', unitLabel: 'SOL', decimals: 4 },
-      { id: 'KRW-DOGE', type: 'CRYPTO', name: '도지코인', symbol: 'DOGE', exchange: '업비트', unitLabel: 'DOGE', decimals: 1 },
-      // 주식 종목 (프로토타입 실시간 시세 엔진 연동)
-      { id: 'STK-005930', type: 'STOCK', name: '삼성전자', symbol: '005930', exchange: 'KOSPI', basePrice: 74500, unitLabel: '주', decimals: 2 },
-      { id: 'STK-000660', type: 'STOCK', name: 'SK하이닉스', symbol: '000660', exchange: 'KOSPI', basePrice: 198000, unitLabel: '주', decimals: 2 },
-      { id: 'STK-NVDA', type: 'STOCK', name: '엔비디아 (KRW환산)', symbol: 'NVDA', exchange: 'NASDAQ', basePrice: 185000, unitLabel: '주', decimals: 2 },
-      { id: 'STK-AAPL', type: 'STOCK', name: '애플 (KRW환산)', symbol: 'AAPL', exchange: 'NASDAQ', basePrice: 312000, unitLabel: '주', decimals: 2 }
+      { id: 'KRW-SOL', type: 'CRYPTO', name: '솔라나', symbol: 'SOL', exchange: '업비트', unitLabel: 'SOL', decimals: 4 }
     ];
 
-    let selectedAssetId = 'KRW-BTC';
-    let currentCategoryFilter = 'ALL';
-    const marketDataMap = {}; // 각 종목별 실시간 시세 및 24h 통계 저장
-    const portfolios = {};    // 각 종목별 독립적인 분할 매수 및 자동 감시 상태 저장
+    let selectedAssetId = 'STK-005930';
+    let currentCategoryFilter = 'STOCK';
+    const marketDataMap = {};
+    const botStates = {};
 
-    // 초기 상태 세팅
     ASSETS.forEach(asset => {
-      portfolios[asset.id] = {
-        totalBudget: 10000000,
-        remainingBudget: 10000000,
+      botStates[asset.id] = {
+        isActive: false,
+        budget: 10000000,
         splitCount: 5,
+        dipPct: 1.0,
+        tpPct: 2.0,
+        slPct: 2.5,
+        autoRestart: true,
         executedSplits: 0,
+        remainingBudget: 10000000,
         holdingQty: 0,
         totalInvestedKrw: 0,
-        isAutoWatch: false,
-        tpPct: 3.0,
-        slPct: 2.0
+        lastBuyPrice: 0
       };
 
       if (asset.type === 'STOCK') {
@@ -318,10 +346,10 @@
           prevClose: asset.basePrice,
           changePrice: 0,
           changeRate: 0,
-          high: Math.round(asset.basePrice * 1.015),
-          low: Math.round(asset.basePrice * 0.985),
-          accPrice: Math.round(asset.basePrice * 4500000),
-          volume: 4500000
+          high: Math.round(asset.basePrice * 1.012),
+          low: Math.round(asset.basePrice * 0.988),
+          accPrice: Math.round(asset.basePrice * 5200000),
+          volume: 5200000
         };
       }
     });
@@ -332,7 +360,7 @@
     let fetchAbortController = null;
 
     // ==========================================
-    // 2. Lightweight Charts 초기화
+    // 2. 캔들스틱 차트 초기화 (MA5, MA20, MA60, MA120 포함)
     // ==========================================
     const chartContainer = document.getElementById('tv-chart');
     const chart = LightweightCharts.createChart(chartContainer, {
@@ -360,6 +388,7 @@
     const ma5Series = chart.addLineSeries({ color: '#f59e0b', lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
     const ma20Series = chart.addLineSeries({ color: '#10b981', lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
     const ma60Series = chart.addLineSeries({ color: '#a855f7', lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+    const ma120Series = chart.addLineSeries({ color: '#22d3ee', lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
 
     window.addEventListener('resize', () => {
       chart.applyOptions({ width: chartContainer.clientWidth });
@@ -394,9 +423,8 @@
       }
     }
 
-    // 주식 종목용 과거 캔들 생성기 (프로토타입 시연용)
     function generateStockCandles(asset, type, unit) {
-      const count = 150;
+      const count = 180;
       const nowSec = Math.floor(Date.now() / 1000);
       let stepSec = 60;
       if (type === 'minutes') stepSec = unit * 60;
@@ -405,13 +433,13 @@
       else if (type === 'months') stepSec = 86400 * 30;
 
       const candles = [];
-      let simPrice = asset.basePrice * 0.94;
+      let simPrice = asset.basePrice * 0.96;
       const currentLivePrice = marketDataMap[asset.id]?.price || asset.basePrice;
 
       for (let i = count; i >= 0; i--) {
         const t = Math.floor((nowSec - i * stepSec) / stepSec) * stepSec;
         const open = Math.round(simPrice);
-        const volatility = asset.basePrice * 0.008;
+        const volatility = asset.basePrice * 0.007;
         const delta = (Math.random() - 0.48) * volatility;
         const close = i === 0 ? currentLivePrice : Math.max(1000, Math.round(open + delta));
         const high = Math.max(open, close) + Math.round(Math.random() * volatility * 0.5);
@@ -436,7 +464,6 @@
         chart.timeScale().applyOptions({ timeVisible: true });
       }
 
-      // 주식 종목인 경우 즉시 시뮬레이션 캔들 생성
       if (asset.type === 'STOCK') {
         if (!candleCache.has(cacheKey)) {
           candleCache.set(cacheKey, generateStockCandles(asset, type, unit));
@@ -445,7 +472,6 @@
         return;
       }
 
-      // 코인 종목인 경우 업비트 API 호출
       if (candleCache.has(cacheKey)) {
         applyChartData(candleCache.get(cacheKey));
         return;
@@ -498,6 +524,7 @@
       ma5Series.setData(document.getElementById('chk-ma5').checked ? calculateMA(rawCandles, 5) : []);
       ma20Series.setData(document.getElementById('chk-ma20').checked ? calculateMA(rawCandles, 20) : []);
       ma60Series.setData(document.getElementById('chk-ma60').checked ? calculateMA(rawCandles, 60) : []);
+      ma120Series.setData(document.getElementById('chk-ma120').checked ? calculateMA(rawCandles, 120) : []);
     }
 
     function updateLastCandleMA() {
@@ -517,9 +544,10 @@
       if (document.getElementById('chk-ma5').checked) ma5Series.update(calcSinglePoint(5));
       if (document.getElementById('chk-ma20').checked) ma20Series.update(calcSinglePoint(20));
       if (document.getElementById('chk-ma60').checked) ma60Series.update(calcSinglePoint(60));
+      if (document.getElementById('chk-ma120').checked) ma120Series.update(calcSinglePoint(120));
     }
 
-    ['chk-ma5', 'chk-ma20', 'chk-ma60'].forEach(id => {
+    ['chk-ma5', 'chk-ma20', 'chk-ma60', 'chk-ma120'].forEach(id => {
       document.getElementById(id).addEventListener('change', updateAllMAs);
     });
 
@@ -538,44 +566,337 @@
     });
 
     // ==========================================
-    // 3. 종목 선택 & 상단 카드 UI 갱신
+    // 3. 자동 매매 봇 핵심 엔진 (분할 매수 + 자동 감시 매도)
     // ==========================================
+    function addBotLog(msg, colorClass = 'text-slate-300') {
+      const logBox = document.getElementById('order-log-box');
+      const timeStr = new Date().toLocaleTimeString();
+      const div = document.createElement('div');
+      div.className = colorClass;
+      div.textContent = `[${timeStr}] ${msg}`;
+      logBox.insertBefore(div, logBox.firstChild);
+    }
+
+    function clearBotLogs() {
+      document.getElementById('order-log-box').innerHTML = '';
+    }
+
+    ['bot-budget-input', 'bot-split-input', 'bot-dip-pct', 'bot-tp-pct', 'bot-sl-pct', 'bot-auto-restart'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        const bot = botStates[selectedAssetId];
+        if (!bot.isActive && bot.executedSplits === 0) {
+          bot.budget = Math.max(100000, parseFloat(document.getElementById('bot-budget-input').value) || 10000000);
+          bot.splitCount = Math.max(1, parseInt(document.getElementById('bot-split-input').value) || 5);
+          bot.remainingBudget = bot.budget;
+        }
+        bot.dipPct = parseFloat(document.getElementById('bot-dip-pct').value) || 1.0;
+        bot.tpPct = parseFloat(document.getElementById('bot-tp-pct').value) || 2.0;
+        bot.slPct = parseFloat(document.getElementById('bot-sl-pct').value) || 2.5;
+        bot.autoRestart = document.getElementById('bot-auto-restart').checked;
+        updateBotUI();
+      });
+    });
+
+    function toggleAutoBot() {
+      const asset = ASSETS.find(a => a.id === selectedAssetId);
+      const bot = botStates[selectedAssetId];
+      const checked = document.getElementById('bot-active-toggle').checked;
+
+      if (checked) {
+        bot.budget = Math.max(100000, parseFloat(document.getElementById('bot-budget-input').value) || 10000000);
+        bot.splitCount = Math.max(1, parseInt(document.getElementById('bot-split-input').value) || 5);
+        bot.dipPct = parseFloat(document.getElementById('bot-dip-pct').value) || 1.0;
+        bot.tpPct = parseFloat(document.getElementById('bot-tp-pct').value) || 2.0;
+        bot.slPct = parseFloat(document.getElementById('bot-sl-pct').value) || 2.5;
+        bot.autoRestart = document.getElementById('bot-auto-restart').checked;
+
+        if (bot.executedSplits === 0) {
+          if (mockCash < bot.budget) {
+            alert(`모의 현금 잔고(₩${mockCash.toLocaleString()})가 설정된 예산보다 부족합니다.`);
+            document.getElementById('bot-active-toggle').checked = false;
+            return;
+          }
+          bot.remainingBudget = bot.budget;
+        }
+
+        bot.isActive = true;
+        addBotLog(`🤖 [${asset.name}] 자동 매매 봇 가동 시작! (예산 ₩${bot.budget.toLocaleString()} / ${bot.splitCount}회 분할)`, 'text-emerald-400 font-bold');
+
+        if (bot.executedSplits === 0) {
+          executeBotSplitBuy(selectedAssetId, marketDataMap[selectedAssetId].price, '1회차 초기 자동 진입');
+        }
+      } else {
+        bot.isActive = false;
+        addBotLog(`⏸ [${asset.name}] 자동 매매 봇이 일시 정지되었습니다.`, 'text-slate-400');
+      }
+
+      updateBotUI();
+      renderAssetTable();
+    }
+
+    function executeBotSplitBuy(assetId, livePrice, reason) {
+      const asset = ASSETS.find(a => a.id === assetId);
+      const bot = botStates[assetId];
+
+      if (bot.executedSplits >= bot.splitCount || bot.remainingBudget <= 0) return;
+
+      const isLast = (bot.executedSplits + 1) === bot.splitCount;
+      let orderAmount = isLast ? bot.remainingBudget : Math.floor(bot.budget / bot.splitCount);
+
+      if (mockCash < orderAmount) {
+        orderAmount = mockCash;
+      }
+      if (orderAmount <= 0) return;
+
+      const boughtQty = asset.decimals === 0
+        ? Math.floor(orderAmount / livePrice)
+        : Number((orderAmount / livePrice).toFixed(asset.decimals));
+
+      const actualSpentKrw = asset.decimals === 0 ? boughtQty * livePrice : orderAmount;
+      if (boughtQty <= 0 || actualSpentKrw <= 0) return;
+
+      mockCash -= actualSpentKrw;
+      bot.executedSplits += 1;
+      bot.remainingBudget = Math.max(0, bot.remainingBudget - actualSpentKrw);
+      bot.holdingQty += boughtQty;
+      bot.totalInvestedKrw += actualSpentKrw;
+      bot.lastBuyPrice = livePrice;
+
+      addBotLog(
+        `📈 [자동매수 · ${asset.name}] ${reason} (${bot.executedSplits}/${bot.splitCount}회) → ${boughtQty.toLocaleString()}${asset.unitLabel} @ ₩${livePrice.toLocaleString()} (투입 ₩${actualSpentKrw.toLocaleString()})`,
+        'text-red-400'
+      );
+
+      updateAccountHeader();
+      if (assetId === selectedAssetId) updateBotUI();
+    }
+
+    function executeBotAutoSell(assetId, livePrice, reason) {
+      const asset = ASSETS.find(a => a.id === assetId);
+      const bot = botStates[assetId];
+      if (bot.holdingQty <= 0) return;
+
+      const soldQty = bot.holdingQty;
+      const sellProceedsKrw = Math.round(soldQty * livePrice);
+      const realizedPnl = sellProceedsKrw - bot.totalInvestedKrw;
+      const pnlSign = realizedPnl >= 0 ? '+' : '';
+
+      mockCash += sellProceedsKrw;
+      totalRealizedPnl += realizedPnl;
+
+      addBotLog(
+        `💰 [${reason} · ${asset.name}] ₩${livePrice.toLocaleString()} 전량 자동 매도! 실현손익: ${pnlSign}₩${realizedPnl.toLocaleString()}`,
+        realizedPnl >= 0 ? 'text-amber-400 font-bold' : 'text-blue-400 font-bold'
+      );
+
+      bot.holdingQty = 0;
+      bot.totalInvestedKrw = 0;
+      bot.executedSplits = 0;
+      bot.lastBuyPrice = 0;
+
+      if (bot.autoRestart && bot.isActive && mockCash >= bot.budget) {
+        bot.remainingBudget = bot.budget;
+        addBotLog(`🔄 [${asset.name}] 자동 재진입 옵션에 따라 다음 사이클 1회차 매수를 준비합니다.`, 'text-purple-400');
+        executeBotSplitBuy(assetId, livePrice, '사이클 자동 재진입 1회차');
+      } else {
+        bot.isActive = false;
+        bot.remainingBudget = bot.budget;
+      }
+
+      updateAccountHeader();
+      renderAssetTable();
+      if (assetId === selectedAssetId) updateBotUI();
+    }
+
+    function evaluateBotTick(assetId, livePrice) {
+      const bot = botStates[assetId];
+      if (!bot || !bot.isActive || livePrice <= 0) return;
+
+      if (bot.holdingQty <= 0 && bot.executedSplits === 0) {
+        executeBotSplitBuy(assetId, livePrice, '1회차 자동 진입');
+        return;
+      }
+
+      const avgPrice = bot.totalInvestedKrw / bot.holdingQty;
+      const tpPrice = avgPrice * (1 + bot.tpPct / 100);
+      const slPrice = avgPrice * (1 - bot.slPct / 100);
+
+      if (livePrice >= tpPrice) {
+        executeBotAutoSell(assetId, livePrice, '목표 익절 달성');
+        return;
+      }
+      if (livePrice <= slPrice) {
+        executeBotAutoSell(assetId, livePrice, '자동 손절 발동');
+        return;
+      }
+
+      if (bot.executedSplits < bot.splitCount && bot.lastBuyPrice > 0) {
+        const nextDipTarget = bot.lastBuyPrice * (1 - bot.dipPct / 100);
+        if (livePrice <= nextDipTarget) {
+          executeBotSplitBuy(assetId, livePrice, `${bot.executedSplits + 1}회차 하락 분할 추가매수`);
+        }
+      }
+    }
+
+    function simulateStockMove(multiplier) {
+      const asset = ASSETS.find(a => a.id === selectedAssetId);
+      const bot = botStates[selectedAssetId];
+      const m = marketDataMap[selectedAssetId];
+
+      if (!bot.isActive) {
+        document.getElementById('bot-active-toggle').checked = true;
+        toggleAutoBot();
+      }
+
+      const newPrice = Math.max(100, Math.round(m.price * multiplier));
+      m.price = newPrice;
+      m.changePrice = newPrice - m.prevClose;
+      m.changeRate = m.changePrice / m.prevClose;
+      m.high = Math.max(m.high, newPrice);
+      m.low = Math.min(m.low, newPrice);
+
+      addBotLog(`⚡ [시연 호가 변동] ${asset.name} 현재가 → ₩${newPrice.toLocaleString()}`, 'text-slate-300');
+
+      if (rawCandles.length > 0) {
+        const lastCandle = rawCandles[rawCandles.length - 1];
+        lastCandle.close = newPrice;
+        lastCandle.high = Math.max(lastCandle.high, newPrice);
+        lastCandle.low = Math.min(lastCandle.low, newPrice);
+        candleSeries.update(lastCandle);
+        updateLastCandleMA();
+      }
+
+      evaluateBotTick(selectedAssetId, newPrice);
+      updateMainPriceCard();
+      updateBotUI();
+      renderAssetTable();
+    }
+
+    function resetAllMockAccount() {
+      mockCash = INITIAL_MOCK_CASH;
+      totalRealizedPnl = 0;
+      ASSETS.forEach(a => {
+        const b = botStates[a.id];
+        b.isActive = false;
+        b.executedSplits = 0;
+        b.remainingBudget = b.budget;
+        b.holdingQty = 0;
+        b.totalInvestedKrw = 0;
+        b.lastBuyPrice = 0;
+      });
+      clearBotLogs();
+      addBotLog('[계좌 초기화] 모의 현금 잔고가 ₩50,000,000으로 초기화되었습니다.', 'text-emerald-400');
+      updateAccountHeader();
+      updateBotUI();
+      renderAssetTable();
+    }
+
+    // ==========================================
+    // 4. UI 업데이트 및 종목 전환
+    // ==========================================
+    function updateAccountHeader() {
+      let holdingValuation = 0;
+      ASSETS.forEach(a => {
+        const b = botStates[a.id];
+        const liveP = marketDataMap[a.id]?.price || 0;
+        holdingValuation += b.holdingQty * liveP;
+      });
+
+      const totalEquity = Math.round(mockCash + holdingValuation);
+      const totalReturnPct = ((totalEquity - INITIAL_MOCK_CASH) / INITIAL_MOCK_CASH) * 100;
+      const pnlSign = totalRealizedPnl >= 0 ? '+' : '';
+
+      document.getElementById('account-cash').textContent = `₩${Math.round(mockCash).toLocaleString()}`;
+      document.getElementById('account-total-equity').textContent = `₩${totalEquity.toLocaleString()}`;
+
+      const pnlEl = document.getElementById('account-realized-pnl');
+      pnlEl.textContent = `${pnlSign}₩${Math.round(totalRealizedPnl).toLocaleString()} (${totalReturnPct >= 0 ? '+' : ''}${totalReturnPct.toFixed(2)}%)`;
+      pnlEl.className = `text-sm font-bold mt-0.5 ${totalRealizedPnl >= 0 ? 'text-red-400' : 'text-blue-400'}`;
+    }
+
+    function updateBotUI() {
+      const asset = ASSETS.find(a => a.id === selectedAssetId);
+      const bot = botStates[selectedAssetId];
+      const livePrice = marketDataMap[selectedAssetId]?.price || 0;
+
+      document.getElementById('bot-active-toggle').checked = bot.isActive;
+      const statusLabel = document.getElementById('bot-status-label');
+      if (bot.isActive) {
+        statusLabel.textContent = '🟢 자동 매매 가동 중';
+        statusLabel.className = 'ml-2 text-xs font-bold text-emerald-400';
+      } else {
+        statusLabel.textContent = '자동 매매 OFF';
+        statusLabel.className = 'ml-2 text-xs font-bold text-slate-400';
+      }
+
+      const perSplit = Math.floor(bot.budget / bot.splitCount);
+      const avgPrice = bot.holdingQty > 0 ? Math.round(bot.totalInvestedKrw / bot.holdingQty) : 0;
+
+      document.getElementById('per-split-amount').textContent = `₩${perSplit.toLocaleString()}`;
+      document.getElementById('split-progress').textContent = `${bot.executedSplits}/${bot.splitCount}회 (잔여 ₩${bot.remainingBudget.toLocaleString()})`;
+      document.getElementById('avg-buy-price').textContent = `₩${avgPrice.toLocaleString()}`;
+
+      let pnlRate = 0;
+      if (avgPrice > 0 && livePrice > 0) {
+        pnlRate = ((livePrice - avgPrice) / avgPrice) * 100;
+      }
+      const holdingEl = document.getElementById('holding-summary');
+      holdingEl.textContent = `${bot.holdingQty.toLocaleString()}${asset.unitLabel} (${pnlRate >= 0 ? '+' : ''}${pnlRate.toFixed(2)}%)`;
+      holdingEl.className = `font-bold ${pnlRate >= 0 ? 'text-red-400' : 'text-blue-400'}`;
+
+      if (avgPrice > 0) {
+        const tpPrice = Math.round(avgPrice * (1 + bot.tpPct / 100));
+        const slPrice = Math.round(avgPrice * (1 - bot.slPct / 100));
+        document.getElementById('target-tp-price').textContent = `₩${tpPrice.toLocaleString()}`;
+        document.getElementById('target-sl-price').textContent = `₩${slPrice.toLocaleString()}`;
+
+        if (bot.executedSplits < bot.splitCount && bot.lastBuyPrice > 0) {
+          const dipTarget = Math.round(bot.lastBuyPrice * (1 - bot.dipPct / 100));
+          document.getElementById('next-dip-price').textContent = `₩${dipTarget.toLocaleString()}`;
+        } else {
+          document.getElementById('next-dip-price').textContent = '분할 완료';
+        }
+      } else {
+        document.getElementById('next-dip-price').textContent = '-';
+        document.getElementById('target-tp-price').textContent = '-';
+        document.getElementById('target-sl-price').textContent = '-';
+      }
+    }
+
     function selectAsset(assetId) {
       selectedAssetId = assetId;
       const asset = ASSETS.find(a => a.id === assetId);
-      const pf = portfolios[assetId];
+      const bot = botStates[assetId];
 
-      // 배지 및 타이틀 갱신
       const badgeEl = document.getElementById('selected-asset-badge');
-      if (asset.type === 'CRYPTO') {
+      if (asset.type === 'STOCK') {
+        badgeEl.textContent = '모의주식';
+        badgeEl.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-purple-500/20 text-purple-400';
+      } else {
         badgeEl.textContent = '가상자산';
         badgeEl.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/20 text-amber-400';
-      } else {
-        badgeEl.textContent = '주식';
-        badgeEl.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-purple-500/20 text-purple-400';
       }
 
       document.getElementById('selected-asset-sub').textContent = `${asset.symbol} / KRW · ${asset.exchange}`;
       document.getElementById('selected-asset-title').textContent = `${asset.name} (${asset.symbol})`;
       document.getElementById('trade-asset-name').textContent = asset.name;
 
-      // 입력창에 해당 종목 포트폴리오 값 반영
-      document.getElementById('total-budget-input').value = pf.totalBudget;
-      document.getElementById('split-count-input').value = pf.splitCount;
-      document.getElementById('take-profit-pct').value = pf.tpPct;
-      document.getElementById('stop-loss-pct').value = pf.slPct;
-      document.getElementById('auto-watch-toggle').checked = pf.isAutoWatch;
+      document.getElementById('bot-budget-input').value = bot.budget;
+      document.getElementById('bot-split-input').value = bot.splitCount;
+      document.getElementById('bot-dip-pct').value = bot.dipPct;
+      document.getElementById('bot-tp-pct').value = bot.tpPct;
+      document.getElementById('bot-sl-pct').value = bot.slPct;
+      document.getElementById('bot-auto-restart').checked = bot.autoRestart;
 
-      updateWatchBadgeUI(pf.isAutoWatch);
       updateMainPriceCard();
-      updatePortfolioUI();
+      updateBotUI();
       renderAssetTable();
       loadChartCandles(assetId, currentTf.type, currentTf.unit);
     }
 
     function filterCategory(cat) {
       currentCategoryFilter = cat;
-      ['ALL', 'CRYPTO', 'STOCK'].forEach(c => {
+      ['STOCK', 'CRYPTO', 'ALL'].forEach(c => {
         const btn = document.getElementById(`tab-${c.toLowerCase()}`);
         btn.className = c === cat
           ? 'px-2 py-1 rounded bg-blue-600 text-white font-semibold'
@@ -590,6 +911,7 @@
 
       ASSETS.filter(a => currentCategoryFilter === 'ALL' || a.type === currentCategoryFilter).forEach(asset => {
         const m = marketDataMap[asset.id];
+        const bot = botStates[asset.id];
         if (!m) return;
 
         const isUp = m.changeRate > 0;
@@ -603,17 +925,18 @@
         tr.onclick = () => selectAsset(asset.id);
         tr.className = `cursor-pointer hover:bg-slate-800/60 transition-colors ${isSelected ? 'selected-row' : ''}`;
 
-        const typeTag = asset.type === 'CRYPTO'
-          ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-400 mr-1">코인</span>'
-          : '<span class="text-[10px] px-1.5 py-0.2 rounded bg-purple-500/10 text-purple-400 mr-1">주식</span>';
+        const botBadge = bot.isActive
+          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">ON</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 text-[10px]">OFF</span>';
 
         tr.innerHTML = `
           <td class="py-3 pl-2">
-            ${typeTag}<span class="font-bold text-slate-100">${asset.name}</span>
-            <span class="text-[11px] text-slate-500 ml-1">${asset.symbol}</span>
+            <div class="font-bold text-slate-100">${asset.name}</div>
+            <div class="text-[10px] text-slate-500">${asset.symbol} · ${asset.exchange}</div>
           </td>
           <td class="py-3 text-right font-semibold text-slate-100">₩${m.price.toLocaleString()}</td>
           <td class="py-3 text-right font-semibold ${colorClass}">${sign}${rateStr}</td>
+          <td class="py-3 text-right pr-1">${botBadge}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -646,325 +969,12 @@
     }
 
     // ==========================================
-    // 4. 전액 분할 매수 + 수동 매도 + 자동 감시 주문
+    // 5. 실시간 시세 피드 (모의 주식 호가 엔진 + Upbit WS)
     // ==========================================
-    const budgetInput = document.getElementById('total-budget-input');
-    const splitInput = document.getElementById('split-count-input');
-    const tpInput = document.getElementById('take-profit-pct');
-    const slInput = document.getElementById('stop-loss-pct');
-
-    function addOrderLog(message, colorClass = 'text-slate-300') {
-      const logBox = document.getElementById('order-log-box');
-      const timeStr = new Date().toLocaleTimeString();
-      const item = document.createElement('div');
-      item.className = colorClass;
-      item.textContent = `[${timeStr}] ${message}`;
-      logBox.insertBefore(item, logBox.firstChild);
-    }
-
-    budgetInput.addEventListener('input', () => {
-      const pf = portfolios[selectedAssetId];
-      if (pf.executedSplits === 0) {
-        pf.totalBudget = parseFloat(budgetInput.value) || 0;
-        pf.remainingBudget = pf.totalBudget;
-      }
-      updatePortfolioUI();
-    });
-
-    splitInput.addEventListener('input', () => {
-      const pf = portfolios[selectedAssetId];
-      if (pf.executedSplits === 0) {
-        pf.splitCount = Math.max(1, parseInt(splitInput.value) || 1);
-      }
-      updatePortfolioUI();
-    });
-
-    tpInput.addEventListener('input', () => {
-      portfolios[selectedAssetId].tpPct = parseFloat(tpInput.value) || 0;
-      updatePortfolioUI();
-    });
-
-    slInput.addEventListener('input', () => {
-      portfolios[selectedAssetId].slPct = parseFloat(slInput.value) || 0;
-      updatePortfolioUI();
-    });
-
-    function updatePortfolioUI() {
-      const asset = ASSETS.find(a => a.id === selectedAssetId);
-      const pf = portfolios[selectedAssetId];
-      const livePrice = marketDataMap[selectedAssetId]?.price || 0;
-
-      const perSplit = Math.floor(pf.totalBudget / pf.splitCount);
-      const remainingSplits = Math.max(0, pf.splitCount - pf.executedSplits);
-      const avgPrice = pf.holdingQty > 0 ? Math.round(pf.totalInvestedKrw / pf.holdingQty) : 0;
-
-      document.getElementById('per-split-amount').textContent = `₩${perSplit.toLocaleString()}`;
-      document.getElementById('remaining-budget').textContent = `₩${pf.remainingBudget.toLocaleString()} (${remainingSplits}회 남음)`;
-      document.getElementById('avg-buy-price').textContent = `₩${avgPrice.toLocaleString()}`;
-
-      let pnlRate = 0;
-      if (avgPrice > 0 && livePrice > 0) {
-        pnlRate = ((livePrice - avgPrice) / avgPrice) * 100;
-      }
-      const pnlSign = pnlRate > 0 ? '+' : '';
-      const holdingEl = document.getElementById('holding-summary');
-      holdingEl.textContent = `${pf.holdingQty.toFixed(asset.decimals)} ${asset.unitLabel} (${pnlSign}${pnlRate.toFixed(2)}%)`;
-      holdingEl.className = `font-bold ${pnlRate >= 0 ? 'text-red-400' : 'text-blue-400'}`;
-
-      if (avgPrice > 0) {
-        const tpPrice = Math.round(avgPrice * (1 + pf.tpPct / 100));
-        const slPrice = Math.round(avgPrice * (1 - pf.slPct / 100));
-        document.getElementById('target-tp-price').textContent = `₩${tpPrice.toLocaleString()}`;
-        document.getElementById('target-sl-price').textContent = `₩${slPrice.toLocaleString()}`;
-      } else {
-        document.getElementById('target-tp-price').textContent = '매수 후 자동 산출';
-        document.getElementById('target-sl-price').textContent = '매수 후 자동 산출';
-      }
-    }
-
-    function executeSplitBuy() {
-      const asset = ASSETS.find(a => a.id === selectedAssetId);
-      const pf = portfolios[selectedAssetId];
-      const livePrice = marketDataMap[selectedAssetId]?.price || 0;
-
-      if (livePrice <= 0) {
-        alert('시세 데이터를 불러오는 중입니다.');
-        return;
-      }
-      if (pf.executedSplits >= pf.splitCount || pf.remainingBudget <= 0) {
-        alert(`[${asset.name}] 설정된 분할 매수 횟수를 모두 소진했습니다.`);
-        return;
-      }
-
-      if (pf.executedSplits === 0) {
-        pf.totalBudget = parseFloat(budgetInput.value) || 0;
-        pf.splitCount = Math.max(1, parseInt(splitInput.value) || 1);
-        pf.remainingBudget = pf.totalBudget;
-      }
-
-      const isLastSplit = (pf.executedSplits + 1) === pf.splitCount;
-      const buyAmountKrw = isLastSplit ? pf.remainingBudget : Math.floor(pf.totalBudget / pf.splitCount);
-      const boughtQty = buyAmountKrw / livePrice;
-
-      pf.executedSplits += 1;
-      pf.remainingBudget = Math.max(0, pf.remainingBudget - buyAmountKrw);
-      pf.holdingQty += boughtQty;
-      pf.totalInvestedKrw += buyAmountKrw;
-
-      addOrderLog(
-        `[${asset.name} 분할매수 ${pf.executedSplits}/${pf.splitCount}회] ₩${buyAmountKrw.toLocaleString()} 체결 → +${boughtQty.toFixed(asset.decimals)} ${asset.unitLabel} (체결가 ₩${livePrice.toLocaleString()})`,
-        'text-red-400'
-      );
-      updatePortfolioUI();
-    }
-
-    function executeManualSell() {
-      const asset = ASSETS.find(a => a.id === selectedAssetId);
-      const pf = portfolios[selectedAssetId];
-      const livePrice = marketDataMap[selectedAssetId]?.price || 0;
-
-      if (pf.holdingQty <= 0) {
-        alert(`[${asset.name}] 매도할 보유 수량이 없습니다.`);
-        return;
-      }
-
-      executeSellInternal(selectedAssetId, '직접 전량 매도', livePrice);
-    }
-
-    function executeSellInternal(assetId, reason, sellPrice) {
-      const asset = ASSETS.find(a => a.id === assetId);
-      const pf = portfolios[assetId];
-      const soldQty = pf.holdingQty;
-      const sellTotalKrw = Math.round(soldQty * sellPrice);
-      const profitKrw = sellTotalKrw - pf.totalInvestedKrw;
-      const profitSign = profitKrw >= 0 ? '+' : '';
-
-      addOrderLog(
-        `⚡ [${asset.name} · ${reason}] ₩${sellPrice.toLocaleString()} 체결! ${soldQty.toFixed(asset.decimals)} ${asset.unitLabel} 매도 완료 (손익: ${profitSign}₩${profitKrw.toLocaleString()})`,
-        profitKrw >= 0 ? 'text-amber-400 font-bold' : 'text-blue-400 font-bold'
-      );
-
-      pf.holdingQty = 0;
-      pf.totalInvestedKrw = 0;
-      pf.isAutoWatch = false;
-
-      if (assetId === selectedAssetId) {
-        document.getElementById('auto-watch-toggle').checked = false;
-        updateWatchBadgeUI(false);
-        updatePortfolioUI();
-      }
-    }
-
-    function updateWatchBadgeUI(isActive) {
-      const badge = document.getElementById('watch-status-badge');
-      if (isActive) {
-        badge.textContent = '🟢 실시간 자동 감시 가동 중';
-        badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-semibold';
-      } else {
-        badge.textContent = '감시 대기 중';
-        badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 font-semibold';
-      }
-    }
-
-    function toggleAutoWatch() {
-      const asset = ASSETS.find(a => a.id === selectedAssetId);
-      const pf = portfolios[selectedAssetId];
-      pf.isAutoWatch = document.getElementById('auto-watch-toggle').checked;
-      updateWatchBadgeUI(pf.isAutoWatch);
-
-      if (pf.isAutoWatch) {
-        addOrderLog(`[${asset.name} 자동감시 시작] 목표 익절/손절 도달 시 자동 전량 매도됩니다.`, 'text-emerald-400');
-        checkAutoWatchForAsset(selectedAssetId, marketDataMap[selectedAssetId]?.price || 0);
-      } else {
-        addOrderLog(`[${asset.name} 자동감시 중지] 자동 감시가 해제되었습니다.`, 'text-slate-400');
-      }
-    }
-
-    function checkAutoWatchForAsset(assetId, livePrice) {
-      const pf = portfolios[assetId];
-      if (!pf || !pf.isAutoWatch || pf.holdingQty <= 0 || pf.totalInvestedKrw <= 0) return;
-
-      const avgPrice = pf.totalInvestedKrw / pf.holdingQty;
-      const tpPrice = avgPrice * (1 + pf.tpPct / 100);
-      const slPrice = avgPrice * (1 - pf.slPct / 100);
-
-      if (livePrice >= tpPrice) {
-        executeSellInternal(assetId, '목표 익절 자동 체결', livePrice);
-      } else if (livePrice <= slPrice) {
-        executeSellInternal(assetId, '자동 손절 발동', livePrice);
-      }
-    }
-
-    function simulatePriceShock(multiplier) {
-      const asset = ASSETS.find(a => a.id === selectedAssetId);
-      const pf = portfolios[selectedAssetId];
-      const livePrice = marketDataMap[selectedAssetId]?.price || 0;
-
-      if (pf.holdingQty <= 0) {
-        alert(`먼저 [${asset.name}]의 [1회 분할 매수] 버튼을 눌러 매수한 뒤 테스트해 주세요.`);
-        return;
-      }
-      if (!pf.isAutoWatch) {
-        document.getElementById('auto-watch-toggle').checked = true;
-        toggleAutoWatch();
-      }
-      const simulatedPrice = Math.round(livePrice * multiplier);
-      addOrderLog(`[시연 시뮬레이션] ${asset.name} 가상 시세 변동: ₩${livePrice.toLocaleString()} → ₩${simulatedPrice.toLocaleString()}`, 'text-purple-400');
-      checkAutoWatchForAsset(selectedAssetId, simulatedPrice);
-    }
-
-    function resetCurrentPortfolio() {
-      const asset = ASSETS.find(a => a.id === selectedAssetId);
-      const pf = portfolios[selectedAssetId];
-      pf.totalBudget = parseFloat(budgetInput.value) || 10000000;
-      pf.splitCount = Math.max(1, parseInt(splitInput.value) || 5);
-      pf.remainingBudget = pf.totalBudget;
-      pf.executedSplits = 0;
-      pf.holdingQty = 0;
-      pf.totalInvestedKrw = 0;
-      pf.isAutoWatch = false;
-
-      document.getElementById('auto-watch-toggle').checked = false;
-      updateWatchBadgeUI(false);
-      addOrderLog(`[${asset.name} 초기화] 분할 매수 예산과 보유 현황이 초기화되었습니다.`, 'text-slate-400');
-      updatePortfolioUI();
-    }
-
-    // ==========================================
-    // 5. 실시간 시세 피드 (Upbit WS + 주식 시세 엔진)
-    // ==========================================
-    async function fetchInitialCryptoTickers() {
-      try {
-        const cryptoCodes = ASSETS.filter(a => a.type === 'CRYPTO').map(a => a.id).join(',');
-        const res = await fetch(`https://api.upbit.com/v1/ticker?markets=${cryptoCodes}`);
-        const data = await res.json();
-
-        data.forEach(item => {
-          marketDataMap[item.market] = {
-            price: item.trade_price,
-            prevClose: item.prev_closing_price,
-            changePrice: item.signed_change_price,
-            changeRate: item.signed_change_rate,
-            high: item.high_price,
-            low: item.low_price,
-            accPrice: item.acc_trade_price_24h,
-            volume: item.acc_trade_volume_24h
-          };
-        });
-        renderAssetTable();
-        updateMainPriceCard();
-        updatePortfolioUI();
-      } catch (e) {
-        console.error('초기 코인 티커 로드 실패:', e);
-      }
-    }
-
-    let ws = null;
-    let pingTimer = null;
-
-    function connectWebSocket() {
-      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
-      ws = new WebSocket('wss://api.upbit.com/websocket/v1');
-
-      ws.onopen = () => {
-        const codes = ASSETS.filter(a => a.type === 'CRYPTO').map(a => a.id);
-        ws.send(JSON.stringify([
-          { ticket: 'MULTI_ASSET_DASHBOARD' },
-          { type: 'ticker', codes }
-        ]));
-
-        if (pingTimer) clearInterval(pingTimer);
-        pingTimer = setInterval(() => {
-          if (ws && ws.readyState === WebSocket.OPEN) ws.send('PING');
-        }, 30000);
-      };
-
-      ws.onmessage = async (event) => {
-        const text = event.data instanceof Blob ? await event.data.text() : event.data;
-        if (text === 'PONG') return;
-        const data = JSON.parse(text);
-
-        if (data.type === 'ticker') {
-          marketDataMap[data.code] = {
-            price: data.trade_price,
-            prevClose: data.prev_closing_price,
-            changePrice: data.signed_change_price,
-            changeRate: data.signed_change_rate,
-            high: data.high_price,
-            low: data.low_price,
-            accPrice: data.acc_trade_price_24h,
-            volume: data.acc_trade_volume_24h
-          };
-
-          checkAutoWatchForAsset(data.code, data.trade_price);
-          renderAssetTable();
-
-          if (data.code === selectedAssetId) {
-            updateMainPriceCard();
-            updatePortfolioUI();
-            if (rawCandles.length > 0) {
-              const lastCandle = rawCandles[rawCandles.length - 1];
-              lastCandle.close = data.trade_price;
-              lastCandle.high = Math.max(lastCandle.high, data.trade_price);
-              lastCandle.low = Math.min(lastCandle.low, data.trade_price);
-              candleSeries.update(lastCandle);
-              updateLastCandleMA();
-            }
-          }
-        }
-      };
-
-      ws.onclose = () => {
-        if (pingTimer) clearInterval(pingTimer);
-        setTimeout(connectWebSocket, 2000);
-      };
-    }
-
-    // 주식 종목 실시간 호가 변동 시뮬레이션 (2초 주기)
     setInterval(() => {
       ASSETS.filter(a => a.type === 'STOCK').forEach(stock => {
         const m = marketDataMap[stock.id];
-        const tick = Math.round((Math.random() - 0.495) * (stock.basePrice * 0.002));
+        const tick = Math.round((Math.random() - 0.495) * (stock.basePrice * 0.003));
         const newPrice = Math.max(1000, m.price + tick);
         m.price = newPrice;
         m.changePrice = newPrice - m.prevClose;
@@ -972,7 +982,7 @@
         m.high = Math.max(m.high, newPrice);
         m.low = Math.min(m.low, newPrice);
 
-        checkAutoWatchForAsset(stock.id, newPrice);
+        evaluateBotTick(stock.id, newPrice);
 
         if (stock.id === selectedAssetId && rawCandles.length > 0) {
           const lastCandle = rawCandles[rawCandles.length - 1];
@@ -984,33 +994,6 @@
         }
       });
 
+      updateAccountHeader();
       renderAssetTable();
-      if (ASSETS.find(a => a.id === selectedAssetId)?.type === 'STOCK') {
-        updateMainPriceCard();
-        updatePortfolioUI();
-      }
-    }, 2000);
-
-    async function connectWallet() {
-      if (typeof window.ethereum === 'undefined') {
-        alert('MetaMask 등 Web3 지갑 확장 프로그램이 설치되어 있지 않습니다.');
-        return;
-      }
-      try {
-        const provider = new ethers.BrowserProvider(window.ethereum);
-        const accounts = await provider.send('eth_requestAccounts', []);
-        userWalletAddress = accounts[0];
-        const shortAddr = `${userWalletAddress.slice(0, 6)}...${userWalletAddress.slice(-4)}`;
-        document.getElementById('connect-wallet-btn').textContent = `🟢 ${shortAddr}`;
-      } catch (err) {
-        console.error('지갑 연결 거부됨:', err);
-      }
-    }
-
-    // 초기 실행
-    fetchInitialCryptoTickers();
-    loadChartCandles('KRW-BTC', 'minutes', 1);
-    connectWebSocket();
-  </script>
-</body>
-</html>
+      if (ASSETS.find(a => a.id === selectedAsset
