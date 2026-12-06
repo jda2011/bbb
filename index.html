@@ -924,42 +924,45 @@
       });
     });
 
-    function toggleAutoBot() {
-      const asset = ASSETS.find(a => a.id === selectedAssetId);
-      const bot = botStates[selectedAssetId];
-      const checked = document.getElementById('bot-active-toggle').checked;
+   function toggleAutoBot() {
+  const asset = ASSETS.find(a => a.id === selectedAssetId);
+  const bot = botStates[selectedAssetId];
+  const toggleEl = document.getElementById('bot-active-toggle');
+  
+  // 중복 클릭 방지 및 상태 강제 동기화
+  const targetState = toggleEl.checked;
 
-      if (checked) {
-        bot.budget = Math.max(100000, parseFloat(document.getElementById('bot-budget-input').value) || 10000000);
-        bot.splitCount = Math.max(1, parseInt(document.getElementById('bot-split-input').value) || 5);
-        bot.dipPct = parseFloat(document.getElementById('bot-dip-pct').value) || 1.0;
-        bot.tpPct = parseFloat(document.getElementById('bot-tp-pct').value) || 2.0;
-        bot.slPct = parseFloat(document.getElementById('bot-sl-pct').value) || 2.5;
-        bot.autoRestart = document.getElementById('bot-auto-restart').checked;
+  if (targetState) {
+    bot.budget = Math.max(100000, parseFloat(document.getElementById('bot-budget-input').value) || 10000000);
+    bot.splitCount = Math.max(1, parseInt(document.getElementById('bot-split-input').value) || 5);
+    bot.dipPct = parseFloat(document.getElementById('bot-dip-pct').value) || 1.0;
+    bot.tpPct = parseFloat(document.getElementById('bot-tp-pct').value) || 2.0;
+    bot.slPct = parseFloat(document.getElementById('bot-sl-pct').value) || 2.5;
+    bot.autoRestart = document.getElementById('bot-auto-restart').checked;
 
-        if (bot.executedSplits === 0) {
-          if (mockCash < bot.budget) {
-            alert(`모의 현금 잔고(₩${Math.round(mockCash).toLocaleString()})가 설정된 예산보다 부족합니다.`);
-            document.getElementById('bot-active-toggle').checked = false;
-            return;
-          }
-          bot.remainingBudget = bot.budget;
-        }
-
-        bot.isActive = true;
-        addBotLog(`🤖 [#${asset.rank} ${asset.name}] AI 자동 매매 봇 가동 시작!`, 'text-emerald-400 font-bold');
-
-        if (bot.executedSplits === 0 && marketDataMap[selectedAssetId].price > 0) {
-          executeBotSplitBuy(selectedAssetId, marketDataMap[selectedAssetId].price, '1회차 초기 자동 진입');
-        }
-      } else {
-        bot.isActive = false;
-        addBotLog(`⏸ [#${asset.rank} ${asset.name}] AI 자동 매매 봇 정지`, 'text-slate-400');
+    if (bot.executedSplits === 0) {
+      if (mockCash < bot.budget) {
+        alert(`모의 현금 잔고(₩${Math.round(mockCash).toLocaleString()})가 설정된 예산보다 부족합니다.`);
+        toggleEl.checked = false;
+        return;
       }
-
-      updateBotUI();
-      renderAssetTable();
+      bot.remainingBudget = bot.budget;
     }
+
+    bot.isActive = true;
+    addBotLog(`🤖 [#${asset.rank} ${asset.name}] AI 자동 매매 봇 가동 시작!`, 'text-emerald-400 font-bold');
+
+    if (bot.executedSplits === 0 && marketDataMap[selectedAssetId].price > 0) {
+      executeBotSplitBuy(selectedAssetId, marketDataMap[selectedAssetId].price, '1회차 초기 자동 진입');
+    }
+  } else {
+    bot.isActive = false;
+    addBotLog(`⏸ [#${asset.rank} ${asset.name}] AI 자동 매매 봇 정지`, 'text-slate-400');
+  }
+
+  updateBotUI();
+  renderAssetTable();
+}
 
     function executeBotSplitBuy(assetId, livePrice, reason) {
       const asset = ASSETS.find(a => a.id === assetId);
@@ -1176,38 +1179,42 @@
       }
     }
 
+    
     function selectAsset(assetId) {
-      selectedAssetId = assetId;
-      const asset = ASSETS.find(a => a.id === assetId);
-      const bot = botStates[assetId];
+  selectedAssetId = assetId;
+  const asset = ASSETS.find(a => a.id === assetId);
+  const bot = botStates[assetId];
 
-      document.getElementById('selected-asset-rank').textContent = `#${asset.rank}`;
-      const badgeEl = document.getElementById('selected-asset-badge');
-      if (asset.type === 'STOCK') {
-        badgeEl.textContent = '모의주식';
-        badgeEl.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-purple-500/20 text-purple-400';
-      } else {
-        badgeEl.textContent = '가상자산';
-        badgeEl.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/20 text-amber-400';
-      }
+  document.getElementById('selected-asset-rank').textContent = `#${asset.rank}`;
+  const badgeEl = document.getElementById('selected-asset-badge');
+  if (asset.type === 'STOCK') {
+    badgeEl.textContent = '모의주식';
+    badgeEl.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-purple-500/20 text-purple-400';
+  } else {
+    badgeEl.textContent = '가상자산';
+    badgeEl.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/20 text-amber-400';
+  }
 
-      document.getElementById('selected-asset-sub').textContent = `${asset.symbol} / KRW · ${asset.exchange}`;
-      document.getElementById('selected-asset-title').textContent = `${asset.name} (${asset.symbol})`;
-      document.getElementById('trade-asset-name').textContent = `#${asset.rank} ${asset.name}`;
+  document.getElementById('selected-asset-sub').textContent = `${asset.symbol} / KRW · ${asset.exchange}`;
+  document.getElementById('selected-asset-title').textContent = `${asset.name} (${asset.symbol})`;
+  document.getElementById('trade-asset-name').textContent = `#${asset.rank} ${asset.name}`;
 
-      document.getElementById('bot-budget-input').value = bot.budget;
-      document.getElementById('bot-split-input').value = bot.splitCount;
-      document.getElementById('bot-dip-pct').value = bot.dipPct;
-      document.getElementById('bot-tp-pct').value = bot.tpPct;
-      document.getElementById('bot-sl-pct').value = bot.slPct;
-      document.getElementById('bot-auto-restart').checked = bot.autoRestart;
+  document.getElementById('bot-budget-input').value = bot.budget;
+  document.getElementById('bot-split-input').value = bot.splitCount;
+  document.getElementById('bot-dip-pct').value = bot.dipPct;
+  document.getElementById('bot-tp-pct').value = bot.tpPct;
+  document.getElementById('bot-sl-pct').value = bot.slPct;
+  document.getElementById('bot-auto-restart').checked = bot.autoRestart;
+  
+  // 종목 변경 시 토글 UI 상태 정확히 동기화
+  document.getElementById('bot-active-toggle').checked = bot.isActive;
 
-      updateMainPriceCard();
-      updateBotUI();
-      updatePositionAndManualUI();
-      renderAssetTable();
-      loadChartCandles(assetId, currentTf.type, currentTf.unit);
-    }
+  updateMainPriceCard();
+  updateBotUI();
+  updatePositionAndManualUI();
+  renderAssetTable();
+  loadChartCandles(assetId, currentTf.type, currentTf.unit);
+}  
 
     function filterCategory(cat) {
       currentCategoryFilter = cat;
